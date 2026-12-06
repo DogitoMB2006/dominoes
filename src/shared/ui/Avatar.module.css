@@ -1,0 +1,27 @@
+.avatar {
+  --display-size: var(--seat-avatar-size, var(--size));
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--display-size);
+  height: var(--display-size);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--ink-700), var(--ink-850));
+  box-shadow: 0 0 0 2px var(--ring), var(--shadow-1);
+  font-family: var(--font-display);
+  font-size: calc(var(--display-size) * 0.42);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  outline: 1px solid oklch(1 0 0 / 0.1);
+  outline-offset: -1px;
+}

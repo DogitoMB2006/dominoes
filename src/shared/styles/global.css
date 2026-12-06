@@ -1,0 +1,43 @@
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/fraunces';
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ink-950); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text-1);
+  background:
+    radial-gradient(120% 80% at 50% -10%, oklch(0.24 0.03 60 / 0.9), transparent 60%),
+    var(--ink-950);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3 { margin: 0; line-height: 1.1; text-wrap: balance; letter-spacing: -0.02em; }
+p { margin: 0; text-wrap: pretty; }
+button, input, select { font: inherit; color: inherit; }
+button, a { touch-action: manipulation; }
+button { cursor: pointer; user-select: none; -webkit-user-select: none; }
+button:disabled { cursor: not-allowed; }
+::selection { background: oklch(0.79 0.12 80 / 0.35); color: var(--text-1); }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: 4px; }
+input { caret-color: var(--brass); }
+* { scrollbar-width: thin; scrollbar-color: var(--ink-700) transparent; }
+a { color: var(--brass); text-underline-offset: 3px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Route changes: short cross-fade with a small lift (navigate(..., { viewTransition: true })) */
+::view-transition-old(root) { animation: vt-out var(--dur-2) var(--ease-out) both; }
+::view-transition-new(root) { animation: vt-in var(--dur-3) var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+:root[data-motion='reduced']::view-transition-old(root),
+:root[data-motion='reduced']::view-transition-new(root) { animation-name: none; }

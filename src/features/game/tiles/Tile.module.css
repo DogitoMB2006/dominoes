@@ -1,0 +1,19 @@
+.tile {
+  position: relative;
+  border-radius: 12% / 6%;
+  background:
+    linear-gradient(160deg, oklch(1 0 0 / 0.55), transparent 38%),
+    linear-gradient(180deg, var(--tile-face), var(--tile-face-shade));
+  box-shadow: var(--shadow-tile);
+  contain: layout paint;
+}
+.v { aspect-ratio: 1 / 2; border-radius: 12% / 6%; }
+.h { aspect-ratio: 2 / 1; border-radius: 6% / 12%; }
+.down {
+  background:
+    linear-gradient(160deg, oklch(1 0 0 / 0.12), transparent 40%),
+    repeating-linear-gradient(45deg, transparent 0 6px, oklch(1 0 0 / 0.03) 6px 7px),
+    var(--tile-back);
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.1) inset, 0 -2px 0 oklch(0 0 0 / 0.25) inset, 0 3px 8px oklch(0 0 0 / 0.35);
+}
+.svg { display: block; width: 100%; height: 100%; }

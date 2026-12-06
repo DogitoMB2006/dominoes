@@ -1,0 +1,62 @@
+.hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--hand-gap, clamp(4px, 1.2vw, 10px));
+  min-height: var(--hand-tile-h);
+}
+.tile {
+  --lift: 0px;
+  position: relative;
+  flex: 0 1 var(--hand-tile-w);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 12% / 6%;
+  transform: translateY(var(--lift));
+  transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-2), filter var(--dur-2);
+  animation: deal var(--dur-4) var(--ease-out) both;
+  animation-delay: calc(var(--i) * 55ms);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tile[data-playable] { touch-action: none; }
+.tile > * { pointer-events: none; }
+@keyframes deal {
+  from { opacity: 0; transform: translateY(-38vh) rotate(-14deg) scale(0.6); }
+  70% { opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile[data-playable]:hover { --lift: -10px; }
+  .tile:hover { --lift: -4px; }
+}
+.tile:active { --lift: -4px; transition-duration: var(--dur-1); }
+.tile[data-playable]::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--brass), 0 0 18px oklch(0.79 0.12 80 / 0.45);
+  opacity: 0.5;
+  animation: breathe 1.8s var(--ease-in-out) infinite;
+  pointer-events: none;
+}
+@keyframes breathe { 50% { opacity: 1; } }
+.tile[data-selected] { --lift: -18px; }
+.tile[data-selected]::after { animation: none; opacity: 1; }
+.tile[data-dim] { opacity: 0.5; filter: saturate(0.6) brightness(0.85); }
+.tile[data-hidden] { opacity: 0; transform: translateY(-24px) scale(0.9); pointer-events: none; }
+.tile:focus-visible { outline-offset: 4px; }
+:root[data-motion='reduced'] .tile { animation-name: fade; }
+:root[data-motion='reduced'] .tile::after { animation: none; opacity: 0.8; }
+@keyframes fade { from { opacity: 0; } }
+
+@media (max-width: 720px), (max-height: 520px) {
+  .hand { flex-wrap: wrap; }
+  .tile { flex: 0 0 var(--hand-tile-w); }
+}
+
+@media (max-width: 350px) {
+  .hand { width: min(100%, calc(4 * var(--hand-tile-w) + 3 * var(--hand-gap))); justify-self: center; }
+}

@@ -1,0 +1,59 @@
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  background: oklch(0.1 0.01 50 / 0.55);
+  animation: fade var(--dur-3) var(--ease-out) both;
+}
+@keyframes fade { from { opacity: 0; } }
+.sheet {
+  position: relative;
+  z-index: 1;
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-6) var(--s-5) var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--ink-850);
+  border: 1px solid var(--ink-700);
+  box-shadow: var(--shadow-2);
+  animation: sheet-in var(--dur-4) var(--ease-spring) both;
+}
+@keyframes sheet-in { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.sheet[data-won] .title { color: var(--brass-strong); }
+.sub { text-align: center; color: var(--text-2); }
+.points { font-family: var(--font-display); font-size: var(--text-xl); color: var(--text-1); font-variant-numeric: tabular-nums; }
+
+.hands { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; border-radius: var(--r-md); overflow: hidden; background: var(--ink-800); }
+.handRow {
+  display: grid;
+  grid-template-columns: minmax(0, 9ch) 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--ink-900);
+  animation: row-in var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(200ms + var(--i) * 90ms);
+}
+@keyframes row-in { from { opacity: 0; transform: translateX(-10px); } }
+.handRow[data-winner] { background: oklch(0.79 0.12 80 / 0.08); }
+.who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; }
+.you { color: var(--text-3); font-weight: 400; }
+.mini { display: flex; flex-wrap: wrap; gap: 3px; min-height: 30px; align-items: center; }
+.miniTile { width: 15px; }
+.out { font-size: var(--text-xs); color: var(--brass); font-weight: 600; }
+.sum { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bonus { text-align: center; font-size: var(--text-sm); color: var(--brass); }
+.actions { display: grid; }

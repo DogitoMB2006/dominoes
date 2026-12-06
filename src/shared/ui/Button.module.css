@@ -1,0 +1,54 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-5);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-1) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+.button:active:not(:disabled) { transform: scale(0.97); }
+.button:disabled { opacity: 0.5; }
+.lg { min-height: 52px; padding: 0 var(--s-6); font-size: var(--text-lg); }
+
+.primary {
+  background: linear-gradient(180deg, var(--brass-strong), var(--brass));
+  color: oklch(0.2 0.03 60);
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.4) inset, 0 6px 18px oklch(0.79 0.12 80 / 0.22);
+}
+
+.quiet {
+  background: var(--ink-800);
+  border-color: var(--ink-700);
+  color: var(--text-1);
+}
+
+.ghost { background: transparent; color: var(--text-2); padding: 0 var(--s-3); }
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) { box-shadow: 0 1px 0 oklch(1 0 0 / 0.4) inset, 0 10px 26px oklch(0.79 0.12 80 / 0.32); }
+  .quiet:hover:not(:disabled) { background: var(--ink-700); }
+  .ghost:hover:not(:disabled) { color: var(--text-1); background: oklch(1 0 0 / 0.05); }
+}
+
+.label { transition: opacity var(--dur-1); }
+.button[aria-busy] .label { opacity: 0; }
+.spinner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

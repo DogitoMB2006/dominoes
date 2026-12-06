@@ -1,0 +1,154 @@
+import { memo, useMemo, useRef } from 'react'
+import { Tile } from './Tile'
+import { hi, legalEnds, lo } from '../engine/rules'
+import type { End, TileCode } from '../engine/types'
+import { useGameStore } from '../stores/gameStore'
+import { rememberOrigin, useViewStore } from '../stores/viewStore'
+import { playTile } from '../services/gameSession'
+import { motionReduced } from '@/shared/prefs/prefsStore'
+import { SPRING_EASING } from '../animations/placement'
+import { tileSkinSync, tileSkinVars, cosmeticsFrom } from '@/features/cosmetics/registry'
+import styles from './Hand.module.css'
+
+const EMPTY: TileCode[] = []
+
+export function Hand() {
+  const tiles = useGameStore((s) => s.snap?.myTiles ?? EMPTY)
+  const handNo = useGameStore((s) => s.snap?.handNo ?? 0)
+  const myTurn = useGameStore((s) => s.snap?.status === 'playing' && s.snap.turn === s.snap.mySeat)
+  const left = useGameStore((s) => s.snap?.ends[0] ?? null)
+  const right = useGameStore((s) => s.snap?.ends[1] ?? null)
+  const forced = useGameStore((s) => s.snap?.forcedTile ?? null)
+  const equipped = useGameStore((s) => s.snap?.seats.find((x) => x.seat === s.snap?.mySeat)?.equipped)
+  const inFlight = useViewStore((s) => s.inFlight)
+  const choosing = useViewStore((s) => s.endChoice?.tile ?? null)
+
+  const skin = tileSkinSync(cosmeticsFrom(equipped).tileSkin)
+  const skinStyle = useMemo(() => tileSkinVars(skin), [skin])
+  const sorted = useMemo(() => [...tiles].sort((a, b) => hi(b) - hi(a) || lo(b) - lo(a)), [tiles])
+
+  return (
+    <div className={styles.hand} key={handNo} role="group" aria-label={myTurn ? 'Tu mano. Te toca jugar.' : 'Tu mano'}>
+      {sorted.map((t, i) => {
+        const ends = myTurn ? legalEnds(t, [left, right], forced) : []
+        // both ends showing the same number give the same result: no need to ask
+        const options: End[] = ends.length === 2 && left === right ? ['right'] : ends
+        return (
+          <HandTile
+            key={t}
+            tile={t}
+            index={i}
+            options={options}
+            myTurn={myTurn}
+            hidden={inFlight === t}
+            selected={choosing === t}
+            skinStyle={skinStyle}
+            pipShape={skin.pipShape}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+interface HandTileProps {
+  tile: TileCode
+  index: number
+  options: End[]
+  myTurn: boolean
+  hidden: boolean
+  selected: boolean
+  skinStyle: React.CSSProperties
+  pipShape: 'dot' | 'ring'
+}
+
+const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, selected, skinStyle, pipShape }: HandTileProps) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
+  const playable = options.length > 0
+
+  function commit(end: End) {
+    if (ref.current) rememberOrigin(tile, ref.current.getBoundingClientRect())
+    void playTile(tile, end)
+  }
+
+  function nudge() {
+    if (!ref.current || motionReduced()) return
+    ref.current.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }],
+      { duration: 280, easing: 'ease-out' },
+    )
+  }
+
+  function onClick() {
+    if (suppressClick.current) return void (suppressClick.current = false)
+    if (!playable) return nudge()
+    if (options.length === 1) return commit(options[0]!)
+    useViewStore.setState((s) => ({ endChoice: s.endChoice?.tile === tile ? null : { tile, ends: options } }))
+  }
+
+  function springBack(el: HTMLElement) {
+    const current = el.style.transform
+    el.style.transform = ''
+    if (current && !motionReduced()) el.animate([{ transform: current }, { transform: 'none' }], { duration: 420, easing: SPRING_EASING })
+  }
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={styles.tile}
+      style={{ '--i': index } as React.CSSProperties}
+      data-playable={playable || undefined}
+      data-dim={(myTurn && !playable) || undefined}
+      data-hidden={hidden || undefined}
+      data-selected={selected || undefined}
+      aria-label={`${hi(tile)} y ${lo(tile)}${playable ? ', se puede jugar' : ''}`}
+      aria-pressed={selected || undefined}
+      onClick={onClick}
+      onPointerDown={(e) => {
+        if (!playable || e.button !== 0) return
+        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current
+        const el = ref.current
+        if (!d || !el || d.id !== e.pointerId) return
+        const dx = e.clientX - d.x
+        const dy = e.clientY - d.y
+        if (!d.moved && Math.hypot(dx, dy) < 8) return
+        if (!d.moved) {
+          d.moved = true
+          el.setPointerCapture(e.pointerId)
+          if (options.length === 2) useViewStore.setState({ endChoice: { tile, ends: options } })
+        }
+        el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx * 0.04}deg) scale(1.08)`
+      }}
+      onPointerUp={(e) => {
+        const d = drag.current
+        const el = ref.current
+        drag.current = null
+        if (!d?.moved || !el) return
+        suppressClick.current = true
+        const dropped = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n instanceof HTMLElement && n.dataset.end) as HTMLElement | undefined
+        const lifted = e.clientY - d.y < -60
+        if (dropped) {
+          el.style.transform = ''
+          commit(dropped.dataset.end as End)
+        } else if (lifted && options.length === 1) {
+          el.style.transform = ''
+          commit(options[0]!)
+        } else {
+          springBack(el)
+        }
+      }}
+      onPointerCancel={() => {
+        drag.current = null
+        if (ref.current) springBack(ref.current)
+      }}
+    >
+      <Tile a={hi(tile)} b={lo(tile)} skinStyle={skinStyle} pipShape={pipShape} />
+    </button>
+  )
+})

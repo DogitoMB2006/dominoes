@@ -1,0 +1,17 @@
+.field { display: grid; gap: 6px; }
+.label { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.input {
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--ink-700);
+  background: var(--ink-900);
+  color: var(--text-1);
+  transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.input::placeholder { color: var(--text-3); }
+.input:hover { border-color: var(--ink-500); }
+.input:focus-visible { outline: none; border-color: var(--brass); box-shadow: 0 0 0 3px oklch(0.79 0.12 80 / 0.2); }
+.input[aria-invalid] { border-color: var(--danger); }
+.hint { font-size: var(--text-xs); color: var(--text-3); }
+.error { font-size: var(--text-sm); color: var(--danger); }

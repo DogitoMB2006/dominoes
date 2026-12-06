@@ -1,0 +1,18 @@
+.layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.piece {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c);
+  animation: fall var(--t) cubic-bezier(0.25, 0.4, 0.5, 1) var(--d) both;
+}
+.piece[data-tone='1'] { background: var(--tile-face); width: 6px; height: 10px; }
+.piece[data-tone='2'] { background: var(--brass-strong); border-radius: 50%; width: 7px; height: 7px; }
+@keyframes fall {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  85% { opacity: 1; }
+  to { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: 0; }
+}
+:root[data-motion='reduced'] .layer { display: none; }

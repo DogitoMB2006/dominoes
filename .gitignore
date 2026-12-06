@@ -1,0 +1,21 @@
+node_modules
+dist
+.env
+.env.*
+*.tsbuildinfo
+.vercel
+
+# AI tooling
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.mcp.json
+
+# Obsidian vault (local notes)
+.obsidian/
+docs/
+Untitled*/
+
+# Supabase CLI local state
+supabase/.temp/

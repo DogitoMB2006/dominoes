@@ -1,0 +1,91 @@
+/* Design tokens. Components read only these; themes/skins override them. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: warm ink, never pure black */
+  --ink-950: oklch(0.14 0.012 50);
+  --ink-900: oklch(0.18 0.014 50);
+  --ink-850: oklch(0.21 0.015 50);
+  --ink-800: oklch(0.25 0.016 50);
+  --ink-700: oklch(0.33 0.018 50);
+  --ink-500: oklch(0.52 0.02 60);
+
+  --text-1: oklch(0.95 0.015 80);
+  --text-2: oklch(0.78 0.02 75);
+  --text-3: oklch(0.64 0.022 70);
+
+  --brass: oklch(0.79 0.12 80);
+  --brass-strong: oklch(0.85 0.13 85);
+  --brass-dim: oklch(0.55 0.08 75);
+  --danger: oklch(0.7 0.16 28);
+  --ok: oklch(0.78 0.13 150);
+
+  /* Teams: 0 = latón, 1 = cobre azulado */
+  --team-0: oklch(0.8 0.12 80);
+  --team-1: oklch(0.76 0.09 230);
+
+  /* Table theme (overridden by cosmetics/themes) */
+  --felt: oklch(0.36 0.07 160);
+  --felt-deep: oklch(0.24 0.05 165);
+  --felt-line: oklch(0.45 0.06 160 / 0.35);
+  --rail: oklch(0.2 0.02 50);
+
+  /* Tile skin (overridden per tile by cosmetics/tile-skins) */
+  --tile-face: oklch(0.94 0.025 85);
+  --tile-face-shade: oklch(0.86 0.03 80);
+  --tile-edge: oklch(0.74 0.035 75);
+  --tile-pip: oklch(0.22 0.02 40);
+  --tile-divider: oklch(0.55 0.03 60);
+  --tile-back: oklch(0.3 0.03 40);
+  --tile-back-mark: oklch(0.79 0.12 80 / 0.55);
+
+  /* Type */
+  --font-ui: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: clamp(2.25rem, 6vw, 3.5rem);
+
+  /* Space (4px grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 2px oklch(0 0 0 / 0.35), 0 4px 12px oklch(0 0 0 / 0.25);
+  --shadow-2: 0 2px 4px oklch(0 0 0 / 0.35), 0 16px 40px oklch(0 0 0 / 0.4);
+  --shadow-tile: 0 1px 0 oklch(1 0 0 / 0.5) inset, 0 -2px 0 var(--tile-edge) inset, 0 2px 3px oklch(0 0 0 / 0.35), 0 6px 14px oklch(0 0 0 / 0.25);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: linear(0, 0.16 6%, 0.56 14%, 0.92 22%, 1.08 30%, 1.11 36%, 1.07 44%, 1.01 56%, 0.99 70%, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 380ms;
+  --dur-4: 620ms;
+}
+
+/* User preference "reducir animaciones" and OS setting collapse motion to fades */
+:root[data-motion='reduced'] {
+  --dur-3: 160ms;
+  --dur-4: 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-3: 160ms;
+    --dur-4: 200ms;
+  }
+}

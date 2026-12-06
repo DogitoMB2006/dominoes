@@ -1,0 +1,73 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-5);
+  padding-top: max(var(--s-3), env(safe-area-inset-top));
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-1);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.middle { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.middle:empty { display: none; }
+.right { display: flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }
+.profile {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  transition: background-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+}
+.profile:active { transform: scale(0.96); background: oklch(1 0 0 / 0.05); }
+.user {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.signout {
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  transition: color var(--dur-2), background-color var(--dur-2);
+}
+.signout:active { color: var(--text-1); background: oklch(1 0 0 / 0.05); }
+@media (hover: hover) and (pointer: fine) {
+  .profile:hover { background: oklch(1 0 0 / 0.05); }
+  .signout:hover { color: var(--text-1); background: oklch(1 0 0 / 0.05); }
+}
+@media (max-width: 440px) {
+  .header:has(.middle:not(:empty)) { flex-wrap: wrap; }
+  .middle:not(:empty) { order: 1; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile:active { transform: none; }
+}
+:root[data-motion='reduced'] .profile:active { transform: none; }
+@media (max-width: 520px) {
+  .user { display: none; }
+  .header { gap: var(--s-2); padding-inline: var(--s-3); }
+  .brand { min-height: 44px; gap: var(--s-2); font-size: 1.125rem; }
+  .right { gap: 0; }
+  .signout { padding-inline: var(--s-2); }
+}
