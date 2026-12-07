@@ -37,39 +37,45 @@ interface Branch {
 /** gap between adjacent tiles, tile units */
 export const GAP = 0.1
 
-function layBranch(branch: Branch[], start: number, halfWidth: number) {
-  const out: Omit<LaidTile, 'p'>[] = []
+/** Lays one branch tile by tile; each tile's spot is final once added. */
+function branchLayer(start: number) {
+  const tiles: Omit<LaidTile, 'p'>[] = []
   let x = start
   let y = 0
   let h = 1
   let afterTurn = false
   let turned = false
-  let reach = start
-  for (const { tile, inner, outer } of branch) {
-    const double = tile.a === tile.b
-    const len = double && !afterTurn ? 1 : 2
-    const gap = afterTurn ? 0 : GAP // right after a corner the gap is vertical, already in y
-    // a perpendicular double needs room for the tile after it too, or the corner tile would
-    // hang off the double's side; turn at the double instead
-    const need = double && !afterTurn ? gap + 1 + GAP + 2 : gap + len
-    if (!afterTurn && Math.abs(x + h * need) > halfWidth) {
-      // corner: stand the tile vertically past the row end, heading down
-      out.push({ x: x + h * (GAP + 0.5), y: y + 0.5, rot: 90, first: inner, second: outer })
-      turned = true
-      x += h * (GAP + 1)
-      y += 2 + GAP
-      h = -h
-      afterTurn = true
-      continue
-    }
-    x += h * gap
-    if (double && !afterTurn) out.push({ x: x + h * 0.5, y, rot: 90, first: inner, second: outer })
-    else out.push({ x: x + (h * len) / 2, y, rot: h > 0 ? 0 : 180, first: inner, second: outer })
-    x += h * len
-    if (!turned) reach = x
-    afterTurn = false
+  const s = {
+    tiles,
+    /** how far row 1 reaches from the opener's center */
+    reach: start,
+    next: () => ({ x: x + h * (GAP + 0.5), y }),
+    add({ tile, inner, outer }: Branch, halfWidth: number) {
+      const double = tile.a === tile.b
+      const len = double && !afterTurn ? 1 : 2
+      const gap = afterTurn ? 0 : GAP // right after a corner the gap is vertical, already in y
+      // a perpendicular double needs room for the tile after it too, or the corner tile would
+      // hang off the double's side; turn at the double instead
+      const need = double && !afterTurn ? gap + 1 + GAP + 2 : gap + len
+      if (!afterTurn && Math.abs(x + h * need) > halfWidth) {
+        // corner: stand the tile vertically past the row end, heading down
+        tiles.push({ x: x + h * (GAP + 0.5), y: y + 0.5, rot: 90, first: inner, second: outer })
+        turned = true
+        x += h * (GAP + 1)
+        y += 2 + GAP
+        h = -h
+        afterTurn = true
+        return
+      }
+      x += h * gap
+      if (double && !afterTurn) tiles.push({ x: x + h * 0.5, y, rot: 90, first: inner, second: outer })
+      else tiles.push({ x: x + (h * len) / 2, y, rot: h > 0 ? 0 : 180, first: inner, second: outer })
+      x += h * len
+      if (!turned) s.reach = Math.abs(x)
+      afterTurn = false
+    },
   }
-  return { tiles: out, next: { x: x + h * (GAP + 0.5), y }, turned, reach }
+  return s
 }
 
 export function layoutChain(board: Placement[], halfWidth: number): ChainLayout {
@@ -87,12 +93,20 @@ export function layoutChain(board: Placement[], halfWidth: number): ChainLayout 
   // left branch: walk outward (reverse), inner pip = b
   const left = board.slice(0, openerIdx).reverse().map((t) => ({ tile: t, inner: t.b, outer: t.a }))
 
-  // each branch gets halfWidth; one that would turn may also use the room the other leaves
-  // (branches snake in opposite directions, so they never collide whatever their widths)
-  let r = layBranch(right, half, halfWidth)
-  let l = layBranch(left, half, halfWidth)
-  if (r.turned && !l.turned) r = layBranch(right, half, 2 * halfWidth - l.reach)
-  else if (l.turned && !r.turned) l = layBranch(left, half, 2 * halfWidth - r.reach)
+  // A branch may use the room the other leaves (they snake in opposite directions, so they
+  // never collide). Tiles are added in play order and each one uses the other branch's reach
+  // at the moment it was played: a tile already on the table never moves when the other
+  // branch grows later.
+  const r = branchLayer(half)
+  const l = branchLayer(half)
+  const sides = new Map<Placement, [Branch, boolean]>()
+  right.forEach((b) => sides.set(b.tile, [b, true]))
+  left.forEach((b) => sides.set(b.tile, [b, false]))
+  for (const p of [...right, ...left].map((b) => b.tile).sort((a, b) => a.o - b.o)) {
+    const [b, isRight] = sides.get(p)!
+    if (isRight) r.add(b, 2 * halfWidth - l.reach)
+    else l.add(b, 2 * halfWidth - r.reach)
+  }
   r.tiles.forEach((t, i) => tiles.push({ ...t, p: right[i]!.tile }))
   l.tiles.forEach((t, i) => tiles.push({ ...t, x: -t.x, y: -t.y, rot: t.rot + 180, p: left[i]!.tile }))
 
@@ -107,7 +121,7 @@ export function layoutChain(board: Placement[], halfWidth: number): ChainLayout 
   return {
     tiles,
     minX, maxX, minY, maxY,
-    anchors: { right: r.next, left: { x: -l.next.x, y: -l.next.y } },
+    anchors: { right: r.next(), left: { x: -l.next().x, y: -l.next().y } },
   }
 }
 

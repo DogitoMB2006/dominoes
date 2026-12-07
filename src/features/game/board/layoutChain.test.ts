@@ -60,3 +60,21 @@ test('a long branch uses the room a short branch leaves before turning', () => {
   assert.ok(tiles.every((t) => t.y === 0), 'fits in one row')
   assert.ok(maxX - minX <= 2 * 9.95 + 2 * (1 + GAP))
 })
+
+test('a tile already on the table never moves when the chain grows', () => {
+  // both branches grow in turns; on a narrow board the left one turns first, and the right
+  // one's later growth must not re-wrap it (that slid placed tiles to another row)
+  const pips: Array<[number, number]> = [[4, 6], [6, 6], [6, 3], [3, 3], [3, 5], [5, 1], [1, 2], [2, 4], [4, 0], [0, 6], [6, 1], [1, 1], [1, 3]]
+  const order = [9, 7, 5, 3, 1, 0, 2, 4, 6, 8, 10, 11, 12]
+  const board = pips.map(([a, b], i) => ({ t: i, s: 0 as const, a, b, o: order[i]! }))
+  for (const hw of [4, 5, 6.5]) {
+    for (let n = 1; n < board.length; n++) {
+      const before = layoutChain(board.filter((p) => p.o < n), hw).tiles
+      const after = layoutChain(board.filter((p) => p.o <= n), hw).tiles
+      for (const t of before) {
+        const same = after.find((u) => u.p.t === t.p.t)!
+        assert.deepEqual([same.x, same.y, same.rot], [t.x, t.y, t.rot], `tile ${t.p.t} moved at halfWidth ${hw}`)
+      }
+    }
+  }
+})
