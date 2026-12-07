@@ -177,6 +177,15 @@ export function ProfilePhotoDialog({ open, userId, username, avatarSrc, onClose 
         <Field label="Nombre en la mesa" name="username" value={name} error={nameError}
           hint="De 3 a 20 letras, números o guiones bajos." autoComplete="nickname"
           autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} disabled={saving} required
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') e.preventDefault()
+          }}
+          onSelect={(e) => {
+            const field = e.currentTarget
+            if (field.selectionStart === field.selectionEnd) return
+            const caret = field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd
+            field.setSelectionRange(caret, caret)
+          }}
           onChange={(e) => { setDraftName(e.currentTarget.value); setNameError('') }} />
         <div className={styles.identity}>
           <Avatar name={name} src={avatarSrc} size={44} />

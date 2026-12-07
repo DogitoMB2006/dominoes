@@ -3,7 +3,15 @@
 @import './tokens.css';
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--ink-950); -webkit-text-size-adjust: 100%; }
+html {
+  background: var(--ink-950);
+  -webkit-text-size-adjust: 100%;
+  -webkit-touch-callout: none;
+}
+:where(html, dialog, dialog *) {
+  -webkit-user-select: none;
+  user-select: none;
+}
 body {
   margin: 0;
   min-height: 100dvh;
@@ -22,7 +30,7 @@ h1, h2, h3 { margin: 0; line-height: 1.1; text-wrap: balance; letter-spacing: -0
 p { margin: 0; text-wrap: pretty; }
 button, input, select { font: inherit; color: inherit; }
 button, a { touch-action: manipulation; }
-button { cursor: pointer; user-select: none; -webkit-user-select: none; }
+button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 ::selection { background: oklch(0.79 0.12 80 / 0.35); color: var(--text-1); }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: 4px; }

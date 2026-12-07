@@ -1,4 +1,5 @@
 .form, .editor { display: grid; gap: var(--s-4); min-width: 0; }
+.form input[name='username']::selection { background: transparent; color: var(--text-1); }
 .identity { display: flex; gap: var(--s-3); align-items: center; }
 .identity > div { min-width: 0; }
 .photoLabel { font-weight: 600; }
