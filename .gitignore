@@ -19,3 +19,4 @@ Untitled*/
 
 # Supabase CLI local state
 supabase/.temp/
+supabase/migrations/20261206160000_room_inactivity.sql
