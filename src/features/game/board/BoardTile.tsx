@@ -25,8 +25,8 @@ export const BoardTile = memo(function BoardTile({ laid, unit, cx, cy, animate, 
   const flyRef = useRef<HTMLDivElement>(null)
   const flipRef = useRef<HTMLDivElement>(null)
   const skin = useTileSkin(cosmetics.tileSkin)
-  // captured at mount: later renders must not pull the back face out mid-flip
-  const [withBack] = useState(animate && !mine)
+  // set at mount: later renders must not pull the back face out mid-flip; dropped once it is hidden
+  const [withBack, setWithBack] = useState(animate && !mine)
 
   // runs once, on mount: a freshly played tile flies from its origin
   const flown = useRef(false)
@@ -40,9 +40,14 @@ export const BoardTile = memo(function BoardTile({ laid, unit, cx, cy, animate, 
       sfx.play('place')
       onLand(laid.x, laid.y)
     }
-    if (!from) return land()
+    if (!from) {
+      setWithBack(false)
+      return land()
+    }
     flyIn({ el: flyRef.current, from, rotation: laid.rot, unit, anim, onLand: land })
-    if (!mine && flipRef.current) flipIn(flipRef.current, anim.durationMs)
+    const back = flipRef.current?.lastElementChild
+    if (!mine && back instanceof HTMLElement) flipIn(flipRef.current!, back, anim.durationMs)
+    if (!mine) setTimeout(() => setWithBack(false), anim.durationMs)
   }, [])
 
   return (

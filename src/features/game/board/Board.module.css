@@ -11,15 +11,12 @@
   position: absolute;
   left: 0;
   top: 0;
-  /* re-scaling as the chain grows glides instead of jumping */
-  transition: transform var(--dur-4) var(--ease-out), width var(--dur-4) var(--ease-out), height var(--dur-4) var(--ease-out);
+  /* no transitions on re-layout: Firefox could freeze them mid-way, leaving tiles overlapped or turned wrong */
 }
 .fly, .rot { width: 100%; height: 100%; }
-.fly { will-change: transform; }
-.rot { transition: transform var(--dur-3) var(--ease-out); }
-.flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
-.face, .back { width: 100%; height: 100%; backface-visibility: hidden; }
-.back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.flip { position: relative; width: 100%; height: 100%; }
+.face, .back { width: 100%; height: 100%; }
+.back { position: absolute; inset: 0; }
 
 .ripple {
   position: absolute;

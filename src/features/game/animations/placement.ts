@@ -36,7 +36,7 @@ export function flyIn({ el, from, rotation, unit, anim, onLand }: FlyArgs) {
   const lift = anim.arc * unit
   const spin = anim.spin * 360
 
-  el.animate(
+  const flight = el.animate(
     [
       { transform: `translate(${dx}px, ${dy}px) rotate(${startRot - spin}deg) scale(${startScale})`, offset: 0 },
       { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - lift}px) rotate(${startRot * 0.35}deg) scale(1.14)`, offset: 0.5 },
@@ -46,13 +46,34 @@ export function flyIn({ el, from, rotation, unit, anim, onLand }: FlyArgs) {
     { duration: anim.durationMs, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' },
   )
   setTimeout(onLand, anim.durationMs * 0.84)
+  settle(flight, anim.durationMs)
 }
 
-/** Face-down to face-up while flying, for tiles played by other seats. */
-export function flipIn(el: HTMLElement, durationMs: number) {
-  if (motionReduced()) return
-  el.animate(
-    [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.25 }, { transform: 'rotateY(0deg)' }],
-    { duration: durationMs * 0.8, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
+/**
+ * Face-down to face-up while flying, for tiles played by other seats. A 2D squash (scaleX) with the
+ * back laid over the face: Firefox kept stale mirrored layers from a 3D rotateY flip.
+ */
+export function flipIn(el: HTMLElement, back: HTMLElement, durationMs: number) {
+  if (motionReduced()) {
+    back.style.opacity = '0'
+    return
+  }
+  const d = durationMs * 0.8
+  const flip = el.animate(
+    [
+      { transform: 'scaleX(1)' },
+      { transform: 'scaleX(1)', offset: 0.25, easing: 'ease-in' },
+      { transform: 'scaleX(0)', offset: 0.6, easing: 'ease-out' },
+      { transform: 'scaleX(1)' },
+    ],
+    { duration: d },
   )
+  // the back hides at the edge-on moment; it stays hidden until the tile drops it
+  back.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.6 }, { opacity: 0 }], { duration: d, fill: 'forwards' })
+  settle(flip, d)
+}
+
+/** Firefox can leave a throttled (unfocused/occluded window) animation frozen mid-way; drop it once it should be done. */
+function settle(a: Animation, durationMs: number) {
+  setTimeout(() => a.cancel(), durationMs + 100)
 }
