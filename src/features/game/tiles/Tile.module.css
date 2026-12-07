@@ -6,6 +6,7 @@
     linear-gradient(180deg, var(--tile-face), var(--tile-face-shade));
   box-shadow: var(--shadow-tile);
   contain: layout paint;
+  overflow: hidden;
 }
 .v { aspect-ratio: 1 / 2; border-radius: 12% / 6%; }
 .h { aspect-ratio: 2 / 1; border-radius: 6% / 12%; }
@@ -17,3 +18,115 @@
   box-shadow: 0 1px 0 oklch(1 0 0 / 0.1) inset, 0 -2px 0 oklch(0 0 0 / 0.25) inset, 0 3px 8px oklch(0 0 0 / 0.35);
 }
 .svg { display: block; width: 100%; height: 100%; }
+.svg { position: relative; z-index: 1; }
+
+/* skin pictures on blank halves; under the pips/divider, over the effect's ::before */
+.art, .artFull { position: absolute; pointer-events: none; background: center / cover no-repeat; }
+.art { background-image: var(--tile-blank-art, none); }
+.artFull { inset: 0; background-image: var(--tile-double-blank-art, none); background-position: center 15%; }
+.v .art { top: 0; left: 0; width: 100%; height: 50%; }
+.v .art[data-half='b'] { top: 50%; }
+.h .art { top: 0; left: 0; width: 50%; height: 100%; }
+.h .art[data-half='b'] { left: 50%; }
+
+/*
+ * Effect layers, chosen by the skin's `effect` (data-fx). Purely decorative: pips stay on top.
+ * Horizontal tiles turn the pseudo layers a quarter, so one portrait artwork serves both.
+ */
+.tile[data-fx]::before,
+.tile[data-fx]::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  animation-delay: calc(var(--tile-seed, 0) * -0.19s);
+}
+
+/* ---- fire: flames flicker from the bottom edge, embers rise; transform/opacity only ---- */
+.tile[data-fx='fire'] .svg { filter: drop-shadow(0 0 3px oklch(0.75 0.19 55 / 0.85)); }
+.tile[data-fx='fire']::before {
+  inset: auto -12% -6%;
+  height: 92%;
+  /* narrow tongues of different heights read as flame; a wide warm base grounds them */
+  background:
+    radial-gradient(14% 62% at 50% 100%, oklch(0.96 0.1 95), transparent 75%),
+    radial-gradient(12% 78% at 30% 100%, oklch(0.9 0.15 80 / 0.95), transparent 75%),
+    radial-gradient(12% 70% at 70% 100%, oklch(0.9 0.15 80 / 0.95), transparent 75%),
+    radial-gradient(14% 92% at 40% 100%, oklch(0.78 0.19 55 / 0.9), transparent 75%),
+    radial-gradient(14% 84% at 62% 100%, oklch(0.76 0.2 50 / 0.9), transparent 75%),
+    radial-gradient(13% 66% at 14% 100%, oklch(0.66 0.22 35 / 0.9), transparent 75%),
+    radial-gradient(13% 72% at 86% 100%, oklch(0.66 0.22 35 / 0.9), transparent 75%),
+    radial-gradient(60% 40% at 50% 100%, oklch(0.62 0.22 32 / 0.85), transparent 80%);
+  mix-blend-mode: screen;
+  transform-origin: 50% 100%;
+  animation: tile-flicker 1.3s ease-in-out infinite alternate;
+}
+.tile[data-fx='fire']::after {
+  inset: 0 0 auto;
+  height: 200%;
+  background:
+    radial-gradient(circle at 22% 78%, oklch(0.94 0.14 85) 0 1px, transparent 2px),
+    radial-gradient(circle at 68% 58%, oklch(0.82 0.18 55) 0 1px, transparent 2px),
+    radial-gradient(circle at 44% 30%, oklch(0.9 0.16 75 / 0.8) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 82% 12%, oklch(0.78 0.19 45 / 0.7) 0 1px, transparent 2px);
+  background-size: 100% 50%;
+  mix-blend-mode: screen;
+  animation: tile-embers 3.4s linear infinite;
+}
+@keyframes tile-flicker {
+  0% { transform: scale(1, 0.82) skewX(-3deg); opacity: 0.8; }
+  35% { transform: scale(1.04, 1) skewX(2deg); opacity: 1; }
+  70% { transform: scale(0.98, 0.9) skewX(-1deg); opacity: 0.88; }
+  100% { transform: scale(1.02, 1.06) skewX(1.5deg); opacity: 0.96; }
+}
+/* the ember pattern repeats every 50% of the layer, so the loop is seamless */
+@keyframes tile-embers {
+  to { transform: translateY(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile[data-fx]::before, .tile[data-fx]::after { animation: none; }
+}
+:root[data-motion='reduced'] .tile[data-fx]::before,
+:root[data-motion='reduced'] .tile[data-fx]::after { animation: none; }
+
+/* ---- chains: worn paper, red chains and scratches, a crosshair on some tiles, red rim ---- */
+.tile[data-fx='chains'] { container-type: inline-size; }
+.tile[data-fx='chains']::before {
+  inset: 0;
+  /* the seed mirrors half the tiles and gives one in eight a crosshair (size 0 hides it) */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cg fill=%22none%22 stroke=%22%23c4161c%22 opacity=%22.8%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240%22 stroke-width=%225%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2227%22 stroke-width=%223%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2214%22 stroke-width=%223%22/%3E%3Cpath d=%22M50 0V100M0 50H100%22 stroke-width=%223.5%22/%3E%3C/g%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%224%22 fill=%22%23c4161c%22/%3E%3C/svg%3E") 50% calc(58% + var(--tile-seed, 0) * 4%) / calc(clamp(0, var(--tile-seed, 0) - 6, 1) * 56%) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 200%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 seed=%224%22/%3E%3CfeColorMatrix values=%220 0 0 0 .55  0 0 0 0 .1  0 0 0 0 .1  0 0 0 -1.4 .9%22/%3E%3C/filter%3E%3Crect width=%22100%22 height=%22200%22 filter=%22url(%23n)%22 opacity=%22.35%22/%3E%3Cg opacity=%221%22 transform=%22translate(-12 150) rotate(-52)%22%3E%3Cellipse cx=%220%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%223.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2218%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%2221.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2236%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%2239.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2254%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%2257.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2272%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%2275.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2290%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%2293.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22108%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%22111.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22126%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%22129.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22144%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%22147.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22162%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%22165.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22180%22 cy=%220%22 rx=%225.2%22 ry=%222.6%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222.6%22/%3E%3Crect x=%22183.8%22 y=%22-0.935%22 width=%2210.4%22 height=%221.87%22 rx=%220.935%22 fill=%22%23c4161c%22/%3E%3C/g%3E%3Cg opacity=%220.75%22 transform=%22translate(30 215) rotate(-52)%22%3E%3Cellipse cx=%220.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%223.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2215.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%2218.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2230.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%2233.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2245.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%2248.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2260.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%2263.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2275.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%2278.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%2290.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%2293.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22105.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%22108.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22120.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%22123.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3Cellipse cx=%22135.0%22 cy=%220%22 rx=%224.2%22 ry=%222.1%22 fill=%22none%22 stroke=%22%23c4161c%22 stroke-width=%222%22/%3E%3Crect x=%22138.3%22 y=%22-0.7150000000000001%22 width=%228.4%22 height=%221.4300000000000002%22 rx=%220.7150000000000001%22 fill=%22%23c4161c%22/%3E%3C/g%3E%3Cpath d=%22M70 8 L84.7 2.4 L98 -6 L83.7 0.4 Z%22 fill=%22%23c4161c%22 opacity=%220.7%22/%3E%3Cpath d=%22M4 196 L16.1 183.9 L26 170 L14.6 182.6 Z%22 fill=%22%23c4161c%22 opacity=%220.6%22/%3E%3Cpath d=%22M78 120 L89.3 108.7 L99 96 L88.2 107.7 Z%22 fill=%22%23c4161c%22 opacity=%220.45%22/%3E%3Cpath d=%22M2 60 L8.8 52.6 L14 44 L7.7 51.8 Z%22 fill=%22%23c4161c%22 opacity=%220.4%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transform: scaleX(calc(1 - 2 * mod(var(--tile-seed, 0), 2)));
+}
+.tile[data-fx='chains']::after {
+  inset: 0;
+  border-radius: inherit;
+  border: max(2px, 6cqi) solid oklch(0.5 0.2 25);
+  box-shadow: inset 0 0 0 max(1px, 1.5cqi) oklch(0.38 0.16 25 / 0.6), inset 0 0 6cqi oklch(0.45 0.18 25 / 0.35);
+}
+.h[data-fx='chains']::after { border-width: max(2px, 3cqi); }
+.h[data-fx='chains']::before {
+  inset: -50% 25%;
+  transform: rotate(-90deg) scaleX(calc(1 - 2 * mod(var(--tile-seed, 0), 2)));
+}
+.down[data-fx='chains']::before { opacity: 0.25; }
+
+/* ---- petals: soft pink bands, petals and sparkles, pink rim ---- */
+.tile[data-fx='petals'] { container-type: inline-size; }
+.tile[data-fx='petals']::before {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M-10 150 L110 30 L110 52 L-10 172Z%22 fill=%22%23e0528f%22 opacity=%22.16%22/%3E%3Cpath d=%22M-10 196 L110 76 L110 84 L-10 204Z%22 fill=%22%23e0528f%22 opacity=%22.12%22/%3E%3Cellipse cx=%2216%22 cy=%2224%22 rx=%226%22 ry=%223.3000000000000003%22 transform=%22rotate(30 16 24)%22 fill=%22%23e0528f%22 opacity=%220.5%22/%3E%3Cellipse cx=%2284%22 cy=%2292%22 rx=%225%22 ry=%222.75%22 transform=%22rotate(-20 84 92)%22 fill=%22%23e0528f%22 opacity=%220.45%22/%3E%3Cellipse cx=%2222%22 cy=%22140%22 rx=%224.5%22 ry=%222.475%22 transform=%22rotate(60 22 140)%22 fill=%22%23e0528f%22 opacity=%220.4%22/%3E%3Cellipse cx=%2278%22 cy=%22184%22 rx=%226%22 ry=%223.3000000000000003%22 transform=%22rotate(10 78 184)%22 fill=%22%23e0528f%22 opacity=%220.5%22/%3E%3Cellipse cx=%2260%22 cy=%2258%22 rx=%223.5%22 ry=%221.9250000000000003%22 transform=%22rotate(-50 60 58)%22 fill=%22%23e0528f%22 opacity=%220.35%22/%3E%3Cpath d=%22M80 13L81.25 16.75L85 18L81.25 19.25L80 23L78.75 19.25L75 18L78.75 16.75Z%22 fill=%22%23fff%22 opacity=%220.9%22/%3E%3Cpath d=%22M14 104L15.0 107.0L18 108L15.0 109.0L14 112L13.0 109.0L10 108L13.0 107.0Z%22 fill=%22%23fff%22 opacity=%220.8%22/%3E%3Cpath d=%22M88 146.5L88.875 149.125L91.5 150L88.875 150.875L88 153.5L87.125 150.875L84.5 150L87.125 149.125Z%22 fill=%22%23fff%22 opacity=%220.8%22/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transform: scaleX(calc(1 - 2 * mod(var(--tile-seed, 0), 2)));
+}
+.tile[data-fx='petals']::after {
+  inset: 0;
+  border-radius: inherit;
+  border: max(2px, 5cqi) solid oklch(0.72 0.15 355);
+  box-shadow: inset 0 0 0 max(1px, 1.2cqi) oklch(0.97 0.02 355 / 0.7), inset 0 0 7cqi oklch(0.75 0.14 355 / 0.35);
+}
+.h[data-fx='petals']::after { border-width: max(2px, 2.5cqi); }
+.h[data-fx='petals']::before {
+  inset: -50% 25%;
+  transform: rotate(-90deg) scaleX(calc(1 - 2 * mod(var(--tile-seed, 0), 2)));
+}
+.down[data-fx='petals']::before { opacity: 0.3; }

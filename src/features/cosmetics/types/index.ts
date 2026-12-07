@@ -20,6 +20,13 @@ export interface TileSkin {
   pipShape: 'dot' | 'ring'
   /** top highlight over the face; defaults to a bright ivory sheen */
   sheen?: string
+  /** animated layer drawn over the face (see Tile.module.css) */
+  effect?: 'fire' | 'chains' | 'petals'
+  /** pictures for blank halves and the double blank (URL, e.g. /skins/<id>/blank.webp) */
+  blankArt?: string
+  doubleBlankArt?: string
+  /** only players holding a grant in cosmetic_grants see and equip it */
+  exclusive?: boolean
 }
 
 export interface TableTheme {

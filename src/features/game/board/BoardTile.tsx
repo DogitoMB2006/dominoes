@@ -58,8 +58,8 @@ export const BoardTile = memo(function BoardTile({ laid, unit, cx, cy, animate, 
       <div ref={flyRef} className={styles.fly}>
         <div className={styles.rot} style={{ transform: `rotate(${laid.rot}deg)` }}>
           <div ref={flipRef} className={styles.flip}>
-            <Tile a={laid.first} b={laid.second} orientation="horizontal" skinStyle={tileSkinVars(skin)} pipShape={skin.pipShape} className={styles.face} />
-            {withBack && <Tile a={0} b={0} orientation="horizontal" faceDown skinStyle={tileSkinVars(skin)} className={styles.back} />}
+            <Tile a={laid.first} b={laid.second} orientation="horizontal" skinStyle={tileSkinVars(skin)} pipShape={skin.pipShape} effect={skin.effect} className={styles.face} />
+            {withBack && <Tile a={0} b={0} orientation="horizontal" faceDown skinStyle={tileSkinVars(skin)} effect={skin.effect} className={styles.back} />}
           </div>
         </div>
       </div>

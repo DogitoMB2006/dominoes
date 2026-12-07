@@ -1,4 +1,5 @@
 import { memo, type CSSProperties } from 'react'
+import type { TileSkin } from '@/features/cosmetics/types'
 import { pipPoints } from './pips'
 import styles from './Tile.module.css'
 
@@ -12,6 +13,8 @@ interface Props {
   /** skin variables from tileSkinVars(); inherited from the table when omitted */
   skinStyle?: CSSProperties
   pipShape?: 'dot' | 'ring'
+  /** the skin's decorative layer, styled in Tile.module.css by [data-fx] */
+  effect?: TileSkin['effect']
   className?: string
   title?: string
 }
@@ -31,16 +34,22 @@ function Half({ value, y, ring }: { value: number; y: number; ring: boolean }) {
 }
 
 /** One domino. Logic-free: value in, picture out; appearance comes from CSS variables. */
-export const Tile = memo(function Tile({ a, b, orientation = 'vertical', faceDown, skinStyle, pipShape = 'dot', className, title }: Props) {
+export const Tile = memo(function Tile({ a, b, orientation = 'vertical', faceDown, skinStyle, pipShape = 'dot', effect, className, title }: Props) {
   const horizontal = orientation === 'horizontal'
   return (
     <div
       className={[styles.tile, horizontal ? styles.h : styles.v, faceDown && styles.down, className].filter(Boolean).join(' ')}
-      style={skinStyle}
+      // seed desyncs animated skins so a row of tiles doesn't flicker in lockstep
+      data-fx={effect}
+      style={{ ...skinStyle, '--tile-seed': (a * 7 + b) % 8 } as CSSProperties}
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
+      {/* blank halves can carry a picture from the skin (--tile-blank-art); empty otherwise */}
+      {!faceDown && (a === 0 && b === 0
+        ? <span className={styles.artFull} />
+        : <>{a === 0 && <span className={styles.art} data-half="a" />}{b === 0 && <span className={styles.art} data-half="b" />}</>)}
       <svg viewBox={horizontal ? '0 0 200 100' : '0 0 100 200'} className={styles.svg}>
         {faceDown ? (
           <path d={horizontal ? 'M100 38 L112 50 L100 62 L88 50 Z' : 'M50 88 L62 100 L50 112 L38 100 Z'} fill="var(--tile-back-mark)" />

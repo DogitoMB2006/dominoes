@@ -29,7 +29,8 @@ export const cosmeticsService = {
 
   /** Keyset page of the collection, ordered by (sort, id), optionally one rarity. */
   async tileSkinPage(rarity: Rarity | null, after?: { sort: number; id: string }) {
-    let q = supabase.from('cosmetics').select(COLUMNS).eq('kind', 'tile_skin')
+    // the view hides exclusive skins this player holds no grant for
+    let q = supabase.from('cosmetics_visible').select(COLUMNS).eq('kind', 'tile_skin')
       .order('sort').order('id').limit(SKIN_PAGE)
     if (rarity) q = q.eq('rarity', rarity)
     if (after) q = q.or(`sort.gt.${after.sort},and(sort.eq.${after.sort},id.gt.${after.id})`)

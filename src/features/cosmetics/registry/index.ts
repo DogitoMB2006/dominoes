@@ -52,6 +52,9 @@ export function tileSkinVars(skin: TileSkin): CSSProperties {
     '--tile-back': skin.back,
     '--tile-back-mark': skin.backMark,
     '--tile-sheen': skin.sheen ?? 'oklch(1 0 0 / 0.55)',
+    // always set, so a skin never inherits the art of an enclosing one
+    '--tile-blank-art': skin.blankArt ? `url("${skin.blankArt}")` : 'none',
+    '--tile-double-blank-art': skin.doubleBlankArt ? `url("${skin.doubleBlankArt}")` : 'none',
   } as CSSProperties
 }
 

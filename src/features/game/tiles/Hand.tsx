@@ -9,6 +9,7 @@ import { motionReduced } from '@/shared/prefs/prefsStore'
 import { SPRING_EASING } from '../animations/placement'
 import { tileSkinVars, cosmeticsFrom } from '@/features/cosmetics/registry'
 import { useTileSkin } from '@/features/cosmetics/skinStore'
+import type { TileSkin } from '@/features/cosmetics/types'
 import styles from './Hand.module.css'
 
 const EMPTY: TileCode[] = []
@@ -45,6 +46,7 @@ export function Hand() {
             selected={choosing === t}
             skinStyle={skinStyle}
             pipShape={skin.pipShape}
+            effect={skin.effect}
           />
         )
       })}
@@ -61,9 +63,10 @@ interface HandTileProps {
   selected: boolean
   skinStyle: React.CSSProperties
   pipShape: 'dot' | 'ring'
+  effect: TileSkin['effect']
 }
 
-const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, selected, skinStyle, pipShape }: HandTileProps) {
+const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, selected, skinStyle, pipShape, effect }: HandTileProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
@@ -149,7 +152,7 @@ const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, 
         if (ref.current) springBack(ref.current)
       }}
     >
-      <Tile a={hi(tile)} b={lo(tile)} skinStyle={skinStyle} pipShape={pipShape} />
+      <Tile a={hi(tile)} b={lo(tile)} skinStyle={skinStyle} pipShape={pipShape} effect={effect} />
     </button>
   )
 })

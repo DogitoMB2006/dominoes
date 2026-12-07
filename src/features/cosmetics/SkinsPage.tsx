@@ -65,7 +65,7 @@ export function SkinsPage() {
                 style={tileSkinVars(selected)}>
                 {STAGE_TILES.map(([a, b], i) => (
                   <span key={i} className={styles.stageSlot} style={{ '--i': i } as React.CSSProperties}>
-                    <Tile a={a} b={b} pipShape={selected.pipShape} className={styles.stageTile} />
+                    <Tile a={a} b={b} pipShape={selected.pipShape} effect={selected.effect} className={styles.stageTile} />
                   </span>
                 ))}
               </div>
@@ -166,8 +166,8 @@ function SkinCard({ skin, selected, equipped, onSelect }: { skin: TileSkin; sele
     <button type="button" className={styles.card} data-rarity={skin.rarity} aria-pressed={selected} onClick={onSelect}
       aria-label={`${skin.name}, ${rarityLabel(skin.rarity)}${equipped ? ', equipada' : ''}`}>
       <span className={styles.cardArt} style={tileSkinVars(skin)}>
-        <Tile a={6} b={4} pipShape={skin.pipShape} className={styles.cardTile} />
-        <Tile a={3} b={5} pipShape={skin.pipShape} className={styles.cardTile} />
+        <Tile a={6} b={4} pipShape={skin.pipShape} effect={skin.effect} className={styles.cardTile} />
+        <Tile a={3} b={5} pipShape={skin.pipShape} effect={skin.effect} className={styles.cardTile} />
       </span>
       <span className={styles.cardName}>{skin.name}</span>
       <span className={styles.cardRarity}>{rarityLabel(skin.rarity)}</span>

@@ -252,8 +252,8 @@ function TileSkinLink({ onOpen }: { onOpen: () => void }) {
   return (
     <button type="button" className={styles.skinLink} onClick={() => { onOpen(); navigate('/fichas', { viewTransition: true }) }}>
       <span className={styles.skinPreview} style={tileSkinVars(skin)}>
-        <Tile a={6} b={1} pipShape={skin.pipShape} className={styles.skinTile} />
-        <Tile a={5} b={3} pipShape={skin.pipShape} className={styles.skinTile} />
+        <Tile a={6} b={1} pipShape={skin.pipShape} effect={skin.effect} className={styles.skinTile} />
+        <Tile a={5} b={3} pipShape={skin.pipShape} effect={skin.effect} className={styles.skinTile} />
       </span>
       <span className={styles.skinText}>
         <span className={styles.skinName}>Skins de fichas</span>
