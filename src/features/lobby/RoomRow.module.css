@@ -37,7 +37,7 @@
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 @media (hover: hover) and (pointer: fine) {
-  .card:hover { box-shadow: 0 0 0 1px oklch(0.79 0.12 80 / 0.25) inset, 0 8px 26px oklch(0 0 0 / 0.3); }
+  .card:hover { box-shadow: 0 0 0 1px oklch(1 0 0 / 0.14) inset, 0 8px 26px oklch(0 0 0 / 0.3); }
   .card:hover .art svg { transform: rotate(-6deg) translateY(-2px); }
 }
 

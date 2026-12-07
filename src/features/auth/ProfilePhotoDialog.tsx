@@ -3,7 +3,6 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { Field } from '@/shared/ui/Field'
-import { toast } from '@/shared/ui/toast'
 import { Tile } from '@/features/game/tiles/Tile'
 import { useNavigate } from 'react-router'
 import { DEFAULT_COSMETICS, tileSkinVars } from '@/features/cosmetics/registry'
@@ -158,7 +157,6 @@ export function ProfilePhotoDialog({ open, userId, username, avatarSrc, onClose 
         setDraftName(null)
       }
       if (croppedPhoto) await saveProfilePhoto(userId, croppedPhoto)
-      toast('Perfil guardado')
       close()
     } catch (err) {
       if (err instanceof Error && err.message === 'username_taken') {

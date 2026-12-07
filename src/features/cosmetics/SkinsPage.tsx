@@ -42,7 +42,7 @@ export function SkinsPage() {
       await equipTileSkin(selected.id)
       setEquipNonce((n) => n + 1)
     } catch (err) {
-      toast(errorMessage(err))
+      toast(errorMessage(err), 'error')
     } finally {
       setEquipping(false)
     }

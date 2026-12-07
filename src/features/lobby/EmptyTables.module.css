@@ -17,7 +17,7 @@
   position: absolute;
   inset: 8px;
   border-radius: calc(var(--r-lg) - 8px);
-  border: 1px solid oklch(0.79 0.12 80 / 0.12);
+  border: 1px solid oklch(1 0 0 / 0.06);
   pointer-events: none;
 }
 .art { width: min(240px, 70%); height: auto; overflow: visible; }

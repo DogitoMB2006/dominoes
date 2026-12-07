@@ -19,6 +19,7 @@ export function RoomPage() {
   const [room, setRoom] = useState<Room | null | undefined>(undefined)
   const [seats, setSeats] = useState<RoomSeat[]>([])
   const [busy, setBusy] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const [confirmDisband, setConfirmDisband] = useState(false)
   const me = seats.find((s) => s.user_id === userId)
   const isSeated = room?.id === roomId && !!me
@@ -47,7 +48,7 @@ export function RoomPage() {
       roomId,
       (e) => {
         if (e.type === 'started') navigate(`/partida/${e.gameId}`, { viewTransition: true })
-        else if (e.type === 'closed') { toast('La mesa se cerró'); navigate('/', { replace: true, viewTransition: true }) }
+        else if (e.type === 'closed') navigate('/', { replace: true, viewTransition: true })
         else void load()
       },
       () => void load(),
@@ -88,14 +89,15 @@ export function RoomPage() {
 
   async function copyCode() {
     await navigator.clipboard.writeText(room!.code)
-    toast('Código copiado')
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   return (
     <div className={styles.shell}>
       <AppHeader>
         <button type="button" className={styles.codeChip} onClick={() => void copyCode()} aria-label={`Copiar código ${room.code}`}>
-          <span className={styles.codeLabel}>Código</span>
+          <span className={styles.codeLabel} aria-live="polite">{copied ? 'Copiado' : 'Código'}</span>
           <span className={styles.code}>{room.code}</span>
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden><rect x="6.5" y="6.5" width="9" height="9" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M4.5 12.5v-7a1 1 0 0 1 1-1h7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         </button>

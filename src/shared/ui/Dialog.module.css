@@ -45,3 +45,9 @@
 @media (max-width: 480px) {
   .panel { padding: var(--s-4); gap: var(--s-4); }
 }
+
+.header[data-hero] { position: relative; flex-direction: column; justify-content: center; gap: var(--s-2); text-align: center; padding-inline: var(--s-7); }
+.header[data-hero] .title { font-size: clamp(1.75rem, 5vw, 2.25rem); letter-spacing: -0.02em; }
+.header[data-hero] .close { position: absolute; top: 0; right: 0; }
+.subtitle { color: var(--text-2); font-size: var(--text-sm); text-wrap: balance; }
+@media (max-width: 480px) { .header[data-hero] { padding-inline: var(--s-6); } }

@@ -1,0 +1,174 @@
+/* Element + class so these beat the shared dialog's base rules regardless of stylesheet order. */
+dialog.dialog {
+  width: min(620px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  border-color: oklch(1 0 0 / 0.09);
+  background:
+    radial-gradient(120% 50% at 50% 0%, oklch(0.3 0.025 70 / 0.35), transparent 70%),
+    linear-gradient(180deg, oklch(0.22 0.018 60), var(--ink-900));
+  box-shadow: 0 0 0 1px oklch(1 0 0 / 0.04) inset, 0 30px 80px oklch(0 0 0 / 0.55);
+}
+
+/* ---- Hero art ---- */
+.emblem { overflow: visible; margin-bottom: calc(var(--s-1) * -1); filter: drop-shadow(0 8px 12px oklch(0 0 0 / 0.45)); }
+.emA, .emB { transform-box: fill-box; transform-origin: 50% 100%; }
+dialog[open] .emA { animation: em-drop var(--dur-4) var(--ease-out) 60ms both; }
+dialog[open] .emB { animation: em-drop var(--dur-4) var(--ease-out) 140ms both; }
+@keyframes em-drop { from { opacity: 0; transform: translateY(-16px) rotate(-8deg) scale(0.94); } }
+
+/* ---- Form ---- */
+.form { display: grid; gap: var(--s-4); }
+.group, .split, .footer { min-width: 0; }
+dialog[open] :is(.group, .split, .footer) { animation: rise var(--dur-3) var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * 45ms); }
+.split .group { animation: none !important; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+.group { border: 0; margin: 0; padding: 0 0 var(--s-4); border-bottom: 1px solid oklch(1 0 0 / 0.06); display: grid; gap: var(--s-3); }
+.legend {
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: 0; margin-bottom: var(--s-3);
+  font-size: var(--text-md); font-weight: 600; color: var(--text-1);
+}
+.legendIcon { display: grid; color: var(--brass); }
+.legendIcon svg { width: 22px; height: 22px; }
+
+/* "Partida a": label left, pills right on wide screens */
+.group[data-inline] { grid-template-columns: auto 1fr; align-items: center; }
+.group[data-inline] .legend { float: left; margin: 0; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); padding-bottom: var(--s-4); border-bottom: 1px solid oklch(1 0 0 / 0.06); }
+.split .group { padding: 0; border: 0; }
+.split .group + .group { padding-inline-start: var(--s-5); border-inline-start: 1px solid oklch(1 0 0 / 0.06); }
+
+/* ---- Info tip ---- */
+.info {
+  display: grid; place-items: center;
+  width: 32px; height: 32px; margin: -6px 0 -6px -6px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text-3);
+  transition: color var(--dur-2) ease, background-color var(--dur-2) ease;
+}
+.info:active { color: var(--text-1); background: oklch(1 0 0 / 0.06); }
+.tip {
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(center);
+  translate: -50% 8px;
+  width: min(260px, calc(100vw - 32px));
+  margin: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--ink-700);
+  border-radius: var(--r-sm);
+  background: var(--ink-800);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-2);
+  position-try-fallbacks: flip-block, --tip-left, --tip-right;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete;
+}
+.tip:popover-open { opacity: 1; transform: none; }
+@starting-style { .tip:popover-open { opacity: 0; transform: translateY(-4px); } }
+@position-try --tip-left { left: auto; right: anchor(right); translate: 0 8px; }
+@position-try --tip-right { left: anchor(left); translate: 0 8px; }
+
+/* ---- Options ---- */
+.options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-3); }
+.option {
+  position: relative;
+  min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: var(--s-3);
+  min-height: 48px;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--ink-700);
+  border-radius: var(--r-md);
+  background: oklch(0.17 0.013 50 / 0.7);
+  color: var(--text-2);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color var(--dur-2) ease, background-color var(--dur-2) ease, color var(--dur-2) ease,
+    box-shadow var(--dur-2) ease, transform var(--dur-1) var(--ease-out);
+}
+.option:active { transform: scale(0.97); }
+.option:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
+.option[data-checked] {
+  border-color: var(--select-line);
+  background: var(--select-fill);
+  color: var(--text-1);
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.06) inset;
+}
+.optIcon { display: grid; flex: none; color: var(--text-3); transition: color var(--dur-2) ease, transform var(--dur-3) var(--ease-out); }
+.option[data-checked] .optIcon { color: var(--text-1); transform: scale(1.08); }
+.optText { display: grid; gap: 2px; min-width: 0; }
+.optLabel { font-weight: 700; font-size: var(--text-md); white-space: nowrap; }
+.optDetail { font-size: var(--text-xs); color: var(--text-3); transition: color var(--dur-2) ease; }
+.option[data-checked] .optDetail { color: var(--text-2); }
+
+.option[data-kind='card'] { flex-direction: column; gap: var(--s-1); min-height: 112px; padding: var(--s-4) var(--s-3); text-align: center; }
+.option[data-kind='card'] .optLabel { font-size: var(--text-lg); }
+.option[data-kind='row'] { justify-content: flex-start; min-height: 72px; padding: var(--s-3) var(--s-4); gap: var(--s-4); }
+.option[data-kind='row'] .optIcon svg { width: 28px; height: 28px; }
+.option[data-kind='pill'] { border-radius: var(--r-pill); min-height: 46px; padding-inline: var(--s-3); }
+.option[data-kind='pill'] .optLabel { font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+
+.error { color: var(--danger); font-size: var(--text-sm); }
+.footer { padding-top: var(--s-2); display: flex; justify-content: center; }
+.cta { width: min(100%, 440px); }
+
+@media (hover: hover) and (pointer: fine) {
+  .option:not([data-checked]):hover { border-color: var(--ink-500); color: var(--text-1); background: oklch(0.2 0.015 52 / 0.8); }
+  .option:not([data-checked]):hover .optIcon { color: var(--text-2); }
+  .info:hover { color: var(--text-1); background: oklch(1 0 0 / 0.06); }
+}
+
+/* Mid widths: inline label stacks, bonuses stay side by side. */
+@media (max-width: 600px) {
+  .group[data-inline] { grid-template-columns: 1fr; }
+  .group[data-inline] .legend { float: none; margin-bottom: var(--s-3); }
+  .option[data-kind='card'] { min-height: 96px; padding: var(--s-3) var(--s-2); }
+  .option[data-kind='card'] .optLabel { font-size: var(--text-md); }
+}
+
+/* Phone: bottom sheet, rows of 2 become a column, bonuses stack. */
+@media (max-width: 560px) {
+  dialog.dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateY(100%);
+    transition-duration: var(--dur-3);
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  dialog.dialog[open] { transform: none; }
+  @starting-style { dialog.dialog[open] { transform: translateY(100%); } }
+  .form { gap: var(--s-3); }
+  .group { padding-bottom: var(--s-3); gap: var(--s-2); }
+  .options[data-kind='row'] { grid-auto-flow: row; }
+  .option[data-kind='row'] { min-height: 60px; }
+  .option[data-kind='card'] .optDetail { display: none; }
+  .option[data-kind='card'] { min-height: 80px; }
+  .split { grid-template-columns: 1fr; gap: var(--s-3); padding-bottom: var(--s-3); }
+  .split .group + .group { padding: 0; border-inline-start: 0; } /* the two bonuses read as one pair: no divider */
+  .cta { width: 100%; }
+}
+
+/* Very narrow: mode cards turn into rows so labels never wrap. */
+@media (max-width: 400px) {
+  .options[data-kind='card'] { grid-auto-flow: row; gap: var(--s-2); }
+  .option[data-kind='card'] { flex-direction: row; justify-content: flex-start; min-height: 56px; padding: var(--s-2) var(--s-4); gap: var(--s-4); text-align: start; }
+  .option[data-kind='card'] .optDetail { display: block; }
+  .options[data-kind='pill'] { gap: var(--s-2); }
+  .option[data-kind='pill'] { padding-inline: var(--s-2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] :is(.group, .split, .footer, .emA, .emB) { animation: none; }
+  .option:active { transform: none; }
+  .option[data-checked] .optIcon { transform: none; }
+}
+:root[data-motion='reduced'] dialog[open] :is(.group, .split, .footer, .emA, .emB) { animation: none; }
+:root[data-motion='reduced'] .option[data-checked] .optIcon { transform: none; }
