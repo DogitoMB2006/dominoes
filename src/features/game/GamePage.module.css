@@ -66,15 +66,18 @@
 .seatSlot[data-pos='3'] { grid-area: west; }
 
 .felt {
+  --rail-w: clamp(6px, 1.2vw, 12px);
   grid-area: felt;
   position: relative;
   min-height: 0;
+  /* the rail is a shadow and takes no layout room: reserve it so seats never sit on it */
+  margin: calc(var(--rail-w) + 1px);
   border-radius: clamp(24px, 6vw, 72px);
   background:
     radial-gradient(85% 75% at 50% 40%, var(--felt), var(--felt-deep) 90%);
   box-shadow:
-    0 0 0 clamp(6px, 1.2vw, 12px) var(--rail),
-    0 0 0 calc(clamp(6px, 1.2vw, 12px) + 1px) oklch(1 0 0 / 0.05),
+    0 0 0 var(--rail-w) var(--rail),
+    0 0 0 calc(var(--rail-w) + 1px) oklch(1 0 0 / 0.05),
     inset 0 0 60px oklch(0 0 0 / 0.35),
     var(--shadow-2);
   overflow: hidden;
