@@ -42,7 +42,7 @@ export function applyDelta(d: GameDelta): 'applied' | 'ignored' | 'resync' {
     }
   }
 
-  const scoreWinner = d.scores[0] >= d.scores[1] ? 0 : 1
+  const scoreWinner = d.scores.indexOf(Math.max(...d.scores))
   const matchWinner = lastHand?.reason === 'forfeit' ? lastHand.winnerTeam : scoreWinner
   useGameStore.setState({
     snap: {

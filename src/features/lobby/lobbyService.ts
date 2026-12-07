@@ -1,10 +1,10 @@
 import { supabase } from '@/shared/supabase/client'
-import type { Rules } from '@/features/game/engine/types'
+import type { RoomMode, Rules } from '@/features/game/engine/types'
 
 export interface LobbyRoom {
   id: string
   code: string
-  mode: '1v1' | '2v2'
+  mode: RoomMode
   rules: Rules
   created_at: string
   host: { username: string } | null
@@ -43,7 +43,7 @@ export const lobbyService = {
     return (data as unknown as { room_id: string; rooms: { code: string; status: string } } | null) ?? null
   },
 
-  async createRoom(mode: '1v1' | '2v2', visibility: 'public' | 'private', rules: Rules) {
+  async createRoom(mode: RoomMode, visibility: 'public' | 'private', rules: Rules) {
     const { data, error } = await supabase.rpc('create_room', { p_mode: mode, p_visibility: visibility, p_rules: rules })
     if (error) throw error
     return data as string

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/shared/ui/Button'
 import { usePrefs } from '@/shared/prefs/prefsStore'
 import { Tile } from '../tiles/Tile'
-import { hi, lo } from '../engine/rules'
+import { hi, lo, sideOf } from '../engine/rules'
 import type { HandResult } from '../engine/types'
 import { useGameStore } from '../stores/gameStore'
 import { useViewStore } from '../stores/viewStore'
@@ -29,13 +29,13 @@ export function HandSummary() {
   const points = useCountUp(visible && result ? result.points : 0, 1100)
   if (!visible || !snap || !result) return null
 
-  const myTeam = snap.players === 2 ? snap.mySeat : snap.mySeat % 2
+  const myTeam = sideOf(snap.mySeat, snap.players)
   const nameOf = (seat: number) => snap.seats.find((s) => s.seat === seat)?.username ?? '—'
   const finished = snap.status === 'finished'
   const forfeited = result.reason === 'forfeit'
   const weWon = (finished ? snap.winnerTeam : result.winnerTeam) === myTeam
   const winnerName =
-    result.winnerTeam === null ? null : snap.players === 2 ? nameOf(result.winnerTeam) : weWon ? 'Nosotros' : 'Ellos'
+    result.winnerTeam === null ? null : snap.players !== 4 ? nameOf(result.winnerTeam) : weWon ? 'Nosotros' : 'Ellos'
 
   return (
     <div className={styles.scrim}>
@@ -54,7 +54,7 @@ export function HandSummary() {
             </>
           ) : (
             <>
-              {finished && `${snap.scores[0]} – ${snap.scores[1]} · `}
+              {finished && `${snap.scores.join(' – ')} · `}
               {winnerName ? (
                 <>{winnerName} {snap.players === 4 ? 'suman' : 'suma'} <strong className={styles.points}>{points}</strong> puntos</>
               ) : 'Nadie suma en esta mano'}

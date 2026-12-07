@@ -41,7 +41,7 @@
   background: radial-gradient(80% 70% at 50% 40%, var(--felt), var(--felt-deep));
   box-shadow: 0 0 0 10px var(--rail), 0 0 0 11px oklch(1 0 0 / 0.05), var(--shadow-2);
 }
-.table[data-mode='2v2'] { width: min(calc(100% - 128px), 520px); }
+.table:is([data-mode='2v2'], [data-mode='1v1v1']) { width: min(calc(100% - 128px), 520px); }
 .teamTag {
   position: absolute;
   font-size: var(--text-xs);
@@ -124,7 +124,7 @@
     gap: var(--s-5);
   }
   .table { width: min(calc(100% - 20px), 480px); margin: 60px 0 64px; }
-  .table[data-mode='2v2'] { width: min(calc(100% - 88px), 440px); }
+  .table:is([data-mode='2v2'], [data-mode='1v1v1']) { width: min(calc(100% - 88px), 440px); }
   .seat { width: 108px; }
 }
 

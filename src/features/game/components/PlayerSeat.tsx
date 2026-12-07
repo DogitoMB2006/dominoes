@@ -3,6 +3,7 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { avatarUrl } from '@/shared/supabase/profileAvatars'
 import { useGameStore } from '../stores/gameStore'
 import { useViewStore } from '../stores/viewStore'
+import { sideOf } from '../engine/rules'
 import styles from './PlayerSeat.module.css'
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
 export function PlayerSeat({ seat, position }: Props) {
   const info = useGameStore((s) => s.snap?.seats.find((x) => x.seat === seat))
   const count = useGameStore((s) => s.snap?.counts[seat] ?? 0)
-  const team = useGameStore((s) => (s.snap?.players === 2 ? seat : seat % 2))
+  const team = useGameStore((s) => sideOf(seat, s.snap?.players ?? 4))
   const playing = useGameStore((s) => s.snap?.status === 'playing')
   const isTurn = useViewStore((s) => playing && s.displayTurn === seat)
   const passNonce = useViewStore((s) => s.passNonce[seat] ?? 0)

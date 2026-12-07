@@ -107,7 +107,9 @@ export function GamePageBody() {
         <Dialog open={confirmLeave} title="¿Abandonar la partida?" onClose={() => setConfirmLeave(false)}>
           <p>{players === 2
             ? 'Tu rival ganará la partida y volverás al inicio.'
-            : 'La pareja rival ganará la partida y volverás al inicio.'}</p>
+            : players === 3
+              ? 'Ganará el rival con más puntos y volverás al inicio.'
+              : 'La pareja rival ganará la partida y volverás al inicio.'}</p>
           <div className={styles.leaveActions}>
             <Button variant="quiet" disabled={leaving} onClick={() => setConfirmLeave(false)}>Seguir jugando</Button>
             <Button loading={leaving} onClick={() => void abandon()}>Abandonar</Button>

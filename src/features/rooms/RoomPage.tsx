@@ -8,6 +8,7 @@ import { useUserId } from '@/features/auth/sessionStore'
 import { lobbyService } from '@/features/lobby/lobbyService'
 import { roomService, type Room, type RoomSeat } from './roomService'
 import { SeatSpot } from './SeatSpot'
+import { playersOf } from '@/features/game/engine/rules'
 import styles from './RoomPage.module.css'
 
 export function RoomPage() {
@@ -72,7 +73,7 @@ export function RoomPage() {
     )
   }
 
-  const capacity = room.mode === '1v1' ? 2 : 4
+  const capacity = playersOf(room.mode)
   const isHost = room.host_id === userId
   const full = seats.length === capacity
   const othersReady = seats.every((s) => s.ready || s.user_id === room.host_id)
@@ -124,7 +125,7 @@ export function RoomPage() {
         </section>
 
         <aside className={styles.side}>
-          <h1 className={styles.title}>{room.mode === '2v2' ? 'Mesa por parejas' : 'Mano a mano'}</h1>
+          <h1 className={styles.title}>{room.mode === '2v2' ? 'Mesa por parejas' : room.mode === '1v1v1' ? 'Mesa de tres' : 'Mano a mano'}</h1>
           <dl className={styles.rules}>
             <div><dt>Partida a</dt><dd>{room.rules.target} puntos</dd></div>
             <div><dt>Tranca</dt><dd>Gana la menor {room.rules.tranca === 'team' ? 'pareja' : 'mano'}</dd></div>

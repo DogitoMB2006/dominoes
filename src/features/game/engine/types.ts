@@ -1,6 +1,7 @@
 /** Tile code: hi*10 + lo with hi >= lo (6-4 = 64). Same encoding as the database. */
 export type TileCode = number
 export type End = 'left' | 'right'
+export type RoomMode = '1v1' | '2v2' | '1v1v1'
 export type Seat = number
 
 export interface Placement {
@@ -25,7 +26,8 @@ export interface HandResult {
   k: 'hand_end'
   reason: 'domino' | 'tranca' | 'target' | 'forfeit'
   forfeitedSeat?: Seat
-  winnerTeam: 0 | 1 | null
+  /** side that scored: the pair in 2v2, the seat otherwise */
+  winnerTeam: number | null
   winnerSeat: Seat | null
   points: number
   capicua: boolean
@@ -50,7 +52,8 @@ export interface GameDelta {
   ev: GameEvent[]
   turn: Seat | null
   counts: number[]
-  scores: [number, number]
+  /** one per side: 2 pairs in 2v2, one per player otherwise */
+  scores: number[]
   status: GameStatus
   ends: [number | null, number | null]
   duplicate?: boolean
@@ -69,18 +72,18 @@ export interface GameSnapshot {
   v: number
   status: GameStatus
   handNo: number
-  players: 2 | 4
+  players: 2 | 3 | 4
   rules: Rules
   board: Placement[]
   ends: [number | null, number | null]
   turn: Seat | null
   forcedTile: TileCode | null
   counts: number[]
-  scores: [number, number]
-  winnerTeam: 0 | 1 | null
+  scores: number[]
+  winnerTeam: number | null
   lastHand: HandResult | null
   mySeat: Seat
   myTiles: TileCode[]
-  room: { id: string; code: string; mode: '1v1' | '2v2'; themeId: string; hostId: string }
+  room: { id: string; code: string; mode: RoomMode; themeId: string; hostId: string }
   seats: SeatInfo[]
 }

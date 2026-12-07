@@ -1,17 +1,18 @@
 import { memo } from 'react'
 import { Button } from '@/shared/ui/Button'
+import { playersOf } from '@/features/game/engine/rules'
 import type { LobbyRoom } from './lobbyService'
 import styles from './LobbyPage.module.css'
 
 export const RoomRow = memo(function RoomRow({ room, index, joining, onJoin }: { room: LobbyRoom; index: number; joining: boolean; onJoin: () => void }) {
-  const capacity = room.mode === '1v1' ? 2 : 4
+  const capacity = playersOf(room.mode)
   const seated = room.room_seats[0]?.count ?? 0
   return (
     <li className={styles.row} style={{ '--i': Math.min(index, 8) } as React.CSSProperties}>
       <SeatsGlyph capacity={capacity} seated={seated} />
       <div className={styles.rowMain}>
         <p className={styles.rowTitle}>
-          {room.mode === '2v2' ? 'Parejas' : 'Mano a mano'}
+          {room.mode === '2v2' ? 'Parejas' : room.mode === '1v1v1' ? 'Tres jugadores' : 'Mano a mano'}
           <span className={styles.rowHost}> · mesa de {room.host?.username ?? '—'}</span>
         </p>
         <p className={styles.rowMeta}>
@@ -28,7 +29,7 @@ export const RoomRow = memo(function RoomRow({ room, index, joining, onJoin }: {
 
 /** Tiny table with occupied chairs: reads faster than "3/4". */
 function SeatsGlyph({ capacity, seated }: { capacity: number; seated: number }) {
-  const spots = capacity === 2 ? [[20, 6], [20, 34]] : [[20, 6], [34, 20], [20, 34], [6, 20]]
+  const spots = capacity === 2 ? [[20, 6], [20, 34]] : capacity === 3 ? [[20, 34], [34, 20], [6, 20]] : [[20, 6], [34, 20], [20, 34], [6, 20]]
   return (
     <svg className={styles.glyph} viewBox="0 0 40 40" aria-hidden>
       <rect x="11" y="11" width="18" height="18" rx="5" fill="var(--felt)" />

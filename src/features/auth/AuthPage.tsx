@@ -82,7 +82,7 @@ export function AuthPage() {
           <BrandMark size={30} />
           <h1 className={styles.title}>Capicúa</h1>
         </div>
-        <p className={styles.lede}>Dominó dominicano en línea. Mesa de dos, o de cuatro por parejas, a 200 puntos.</p>
+        <p className={styles.lede}>Dominó dominicano en línea. Mesa de dos, de tres, o de cuatro por parejas, a 200 puntos.</p>
 
         <div className={styles.tabs} role="tablist" aria-label="Acceso">
           <button type="button" role="tab" aria-selected={mode === 'signin'} onClick={() => { setMode('signin'); setError(null) }}>

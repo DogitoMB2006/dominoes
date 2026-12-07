@@ -1,12 +1,14 @@
 import { Avatar } from '@/shared/ui/Avatar'
 import { avatarUrl } from '@/shared/supabase/profileAvatars'
 import { useSessionStore } from '@/features/auth/sessionStore'
+import type { RoomMode } from '@/features/game/engine/types'
+import { sideOf, playersOf } from '@/features/game/engine/rules'
 import type { RoomSeat } from './roomService'
 import styles from './RoomPage.module.css'
 
 interface Props {
   seat: number
-  mode: '1v1' | '2v2'
+  mode: RoomMode
   occupant: RoomSeat | undefined
   isMe: boolean
   isHost: boolean
@@ -15,13 +17,13 @@ interface Props {
   onTake: () => void
 }
 
-// Fixed compass for the lobby view: 0 south, 1 east, 2 north, 3 west (1v1 uses south/north).
-const POS = { '2v2': ['s', 'e', 'n', 'w'], '1v1': ['s', 'n'] } as const
+// Fixed compass for the lobby view: 0 south, 1 east, 2 north, 3 west (1v1 uses south/north, 1v1v1 south/east/west).
+const POS = { '2v2': ['s', 'e', 'n', 'w'], '1v1': ['s', 'n'], '1v1v1': ['s', 'e', 'w'] } as const
 
 export function SeatSpot({ seat, mode, occupant, isMe, isHost, canTake, busy, onTake }: Props) {
   const myProfile = useSessionStore((s) => isMe ? s.profile : null)
   const pos = POS[mode][seat]
-  const team = mode === '2v2' ? seat % 2 : seat
+  const team = sideOf(seat, playersOf(mode))
   const ring = `var(--team-${team})`
   if (!occupant) {
     return (

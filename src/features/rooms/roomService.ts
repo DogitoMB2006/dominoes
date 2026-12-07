@@ -1,6 +1,6 @@
 import { supabase } from '@/shared/supabase/client'
 import { subscribePrivate } from '@/shared/supabase/realtime'
-import type { Rules } from '@/features/game/engine/types'
+import type { RoomMode, Rules } from '@/features/game/engine/types'
 
 export interface RoomSeat {
   seat: number
@@ -12,7 +12,7 @@ export interface RoomSeat {
 export interface Room {
   id: string
   code: string
-  mode: '1v1' | '2v2'
+  mode: RoomMode
   visibility: 'public' | 'private'
   status: 'waiting' | 'playing' | 'finished'
   rules: Rules
@@ -20,7 +20,7 @@ export interface Room {
   current_game_id: string | null
 }
 
-type RoomEvent = { type: 'seats' } | { type: 'started'; gameId: string }
+type RoomEvent = { type: 'seats' } | { type: 'closed' } | { type: 'started'; gameId: string }
 
 async function rpc(fn: string, args: Record<string, unknown>) {
   const { error } = await supabase.rpc(fn, args)
