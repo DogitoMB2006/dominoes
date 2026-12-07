@@ -41,7 +41,7 @@ export const Tile = memo(function Tile({ a, b, orientation = 'vertical', faceDow
       className={[styles.tile, horizontal ? styles.h : styles.v, faceDown && styles.down, className].filter(Boolean).join(' ')}
       // seed desyncs animated skins so a row of tiles doesn't flicker in lockstep
       data-fx={effect}
-      style={{ ...skinStyle, '--tile-seed': (a * 7 + b) % 8 } as CSSProperties}
+      style={{ ...skinStyle, '--tile-seed': (a * 7 + b) % 8, '--tile-flip': (a * 7 + b) % 2 ? -1 : 1 } as CSSProperties}
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
