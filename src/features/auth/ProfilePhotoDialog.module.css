@@ -41,3 +41,38 @@
 @media (max-width: 400px) {
   .actions > button { flex: 1 1 auto; padding-inline: var(--s-3); }
 }
+
+.skinLink {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--s-5);
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--ink-900);
+  box-shadow: 0 0 0 1px var(--ink-800);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--dur-2), scale var(--dur-1) var(--ease-out);
+}
+.skinLink:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) {
+  .skinLink:hover { box-shadow: 0 0 0 1px var(--ink-700); }
+}
+.skinPreview {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: radial-gradient(85% 75% at 50% 40%, var(--felt), var(--felt-deep) 90%);
+}
+.skinTile { width: 20px; }
+.skinText { display: grid; min-width: 0; }
+.skinName { font-weight: 600; font-size: var(--text-sm); }
+.skinDesc { color: var(--text-3); font-size: var(--text-xs); }
+.skinState { font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }

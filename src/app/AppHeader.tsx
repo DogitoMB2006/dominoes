@@ -1,39 +1,75 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import { useSessionStore } from '@/features/auth/sessionStore'
 import { authService } from '@/features/auth/authService'
 import { ProfilePhotoDialog } from '@/features/auth/ProfilePhotoDialog'
 import { Avatar } from '@/shared/ui/Avatar'
+import { IconChevron, IconLogout, IconPlay, IconSliders, IconBrush, IconUser } from '@/shared/ui/icons'
 import { avatarUrl } from '@/shared/supabase/profileAvatars'
 import { PrefsMenu } from './PrefsMenu'
 import styles from './AppHeader.module.css'
 
+/** `children` replaces the nav (focused screens like a room show their own context there). */
 export function AppHeader({ children }: { children?: React.ReactNode }) {
   const profile = useSessionStore((s) => s.profile)
   const [editingProfile, setEditingProfile] = useState(false)
   const avatarSrc = avatarUrl(profile?.id, profile?.avatar_version)
+  const tab = ({ isActive }: { isActive: boolean }) => (isActive ? `${styles.tab} ${styles.active}` : styles.tab)
+
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.brand} viewTransition>
         <BrandMark />
         <span>Capicúa</span>
       </Link>
-      <div className={styles.middle}>{children}</div>
-      <div className={styles.right}>
-        <PrefsMenu />
-        {profile && (
-          <button type="button" className={styles.profile} aria-label={`Editar perfil de ${profile.username}`}
-            aria-haspopup="dialog" onClick={() => setEditingProfile(true)}>
-            <Avatar name={profile.username} src={avatarSrc} size={28} />
-            <span className={styles.user}>{profile.username}</span>
+
+      {children ? (
+        <div className={styles.middle}>{children}</div>
+      ) : (
+        <nav className={styles.nav} aria-label="Principal">
+          <NavLink to="/" end className={tab} viewTransition>
+            {({ isActive }) => <>{isActive && <span className={styles.pill} />}<IconPlay /><span>Jugar</span></>}
+          </NavLink>
+          <button type="button" className={styles.tab} onClick={() => setEditingProfile(true)} aria-haspopup="dialog" disabled={!profile}>
+            <IconUser /><span>Perfil</span>
           </button>
-        )}
-        <button type="button" className={styles.signout} onClick={() => void authService.signOut()}>Salir</button>
-      </div>
-      {profile && (
-        <ProfilePhotoDialog open={editingProfile} userId={profile.id} username={profile.username}
-          avatarSrc={avatarSrc} onClose={() => setEditingProfile(false)} />
+          <NavLink to="/fichas" className={tab} viewTransition>
+            {({ isActive }) => <>{isActive && <span className={styles.pill} />}<IconBrush /><span>Cosméticos</span></>}
+          </NavLink>
+          <button type="button" className={`${styles.tab} ${styles.prefsTab}`} popoverTarget="prefs-menu">
+            <IconSliders /><span>Ajustes</span>
+          </button>
+        </nav>
       )}
+      <PrefsMenu external={!children} />
+
+      <div className={styles.right}>
+        {profile && (<>
+          <button type="button" className={styles.userBtn} popoverTarget="user-menu" aria-label={`Menú de ${profile.username}`}>
+            <Avatar name={profile.username} src={avatarSrc} size={30} />
+            <span className={styles.user}>{profile.username}</span>
+            <span className={styles.chev}><IconChevron size={16} /></span>
+          </button>
+          <div id="user-menu" popover="auto" className={styles.menu}>
+            <div className={styles.menuHead}>
+              <Avatar name={profile.username} src={avatarSrc} size={36} />
+              <span className={styles.menuName}>{profile.username}</span>
+            </div>
+            <button type="button" className={styles.menuItem} popoverTarget="user-menu" popoverTargetAction="hide" onClick={() => setEditingProfile(true)}>
+              <IconUser size={18} />Editar perfil
+            </button>
+            <Link to="/fichas" className={styles.menuItem} viewTransition>
+              <IconBrush size={18} />Mis fichas
+            </Link>
+            <hr className={styles.sep} />
+            <button type="button" className={`${styles.menuItem} ${styles.signout}`} onClick={() => void authService.signOut()}>
+              <IconLogout size={18} />Cerrar sesión
+            </button>
+          </div>
+          <ProfilePhotoDialog open={editingProfile} userId={profile.id} username={profile.username}
+            avatarSrc={avatarSrc} onClose={() => setEditingProfile(false)} />
+        </>)}
+      </div>
     </header>
   )
 }

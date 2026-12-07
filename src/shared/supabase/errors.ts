@@ -11,6 +11,7 @@ const messages: Record<string, string> = {
   game_not_found: 'La partida ya se cerró.',
   not_a_player: 'La partida se cerró o no tienes acceso.',
   only_host: 'Solo el anfitrión puede empezar.',
+  only_host_disband: 'Solo el anfitrión puede cerrar la mesa.',
   room_not_full: 'Faltan jugadores.',
   players_not_ready: 'Todos tienen que estar listos.',
   not_your_turn: 'No es tu turno.',

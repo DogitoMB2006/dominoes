@@ -40,7 +40,8 @@
   .ghost:hover:not(:disabled) { color: var(--text-1); background: oklch(1 0 0 / 0.05); }
 }
 
-.label { transition: opacity var(--dur-1); }
+.label { display: inline-flex; align-items: center; gap: var(--s-2); transition: opacity var(--dur-1); }
+.label > svg { flex: none; margin-inline-start: -2px; }
 .button[aria-busy] .label { opacity: 0; }
 .spinner {
   position: absolute;

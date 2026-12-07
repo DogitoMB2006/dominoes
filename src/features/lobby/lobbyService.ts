@@ -14,8 +14,8 @@ export interface LobbyRoom {
 const PAGE = 12
 
 export const lobbyService = {
-  /** Keyset page of open public rooms, newest first. */
-  async listRooms(before?: { created_at: string; id: string }) {
+  /** Keyset page of open public rooms, newest first; `mode` narrows to one table type. */
+  async listRooms(before?: { created_at: string; id: string }, mode?: RoomMode) {
     let q = supabase
       .from('rooms')
       .select('id, code, mode, rules, created_at, host:profiles!rooms_host_id_fkey(username), room_seats(count)')
@@ -24,6 +24,7 @@ export const lobbyService = {
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(PAGE)
+    if (mode) q = q.eq('mode', mode)
     if (before) q = q.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`)
     const { data, error } = await q
     if (error) throw error

@@ -3,6 +3,9 @@ import type { TileSkin } from '../types'
 export const classicTileSkin: TileSkin = {
   id: 'classic',
   name: 'Marfil',
+  rarity: 'common',
+  sort: 0,
+  description: 'La ficha de siempre: marfil con puntos negros.',
   face: 'oklch(0.94 0.025 85)',
   faceShade: 'oklch(0.86 0.03 80)',
   edge: 'oklch(0.74 0.035 75)',

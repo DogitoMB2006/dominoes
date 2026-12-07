@@ -70,3 +70,13 @@
 }
 .switch:checked { background: var(--brass); }
 .switch:checked::after { transform: translateX(16px); }
+/* Opened from the bottom tab bar: rise above it instead of hanging off the top. */
+@media (max-width: 720px) {
+  .menu[data-external] {
+    top: auto;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+    margin: 0;
+    transform-origin: bottom right;
+  }
+}

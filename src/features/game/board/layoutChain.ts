@@ -45,12 +45,17 @@ function branchLayer(start: number) {
   let h = 1
   let afterTurn = false
   let turned = false
+  /** row limit a perpendicular double was laid with: it reserved room for the next tile */
+  let reserved = 0
   const s = {
     tiles,
     /** how far row 1 reaches from the opener's center */
     reach: start,
     next: () => ({ x: x + h * (GAP + 0.5), y }),
-    add({ tile, inner, outer }: Branch, halfWidth: number) {
+    add({ tile, inner, outer }: Branch, limit: number) {
+      // the other branch may have grown since the double; the tile after it still gets its room
+      const halfWidth = Math.max(limit, reserved)
+      reserved = 0
       const double = tile.a === tile.b
       const len = double && !afterTurn ? 1 : 2
       const gap = afterTurn ? 0 : GAP // right after a corner the gap is vertical, already in y
@@ -68,8 +73,10 @@ function branchLayer(start: number) {
         return
       }
       x += h * gap
-      if (double && !afterTurn) tiles.push({ x: x + h * 0.5, y, rot: 90, first: inner, second: outer })
-      else tiles.push({ x: x + (h * len) / 2, y, rot: h > 0 ? 0 : 180, first: inner, second: outer })
+      if (double && !afterTurn) {
+        tiles.push({ x: x + h * 0.5, y, rot: 90, first: inner, second: outer })
+        reserved = halfWidth
+      } else tiles.push({ x: x + (h * len) / 2, y, rot: h > 0 ? 0 : 180, first: inner, second: outer })
       x += h * len
       if (!turned) s.reach = Math.abs(x)
       afterTurn = false
@@ -96,7 +103,10 @@ export function layoutChain(board: Placement[], halfWidth: number): ChainLayout 
   // A branch may use the room the other leaves (they snake in opposite directions, so they
   // never collide). Tiles are added in play order and each one uses the other branch's reach
   // at the moment it was played: a tile already on the table never moves when the other
-  // branch grows later.
+  // branch grows later. Each branch keeps at least `floor`, enough for a double and the tile
+  // after it, so a greedy branch can never make the other turn right off the opener.
+  const floor = Math.min(halfWidth, Math.max(4, halfWidth / 2))
+  const limit = (otherReach: number) => Math.max(floor, Math.min(2 * halfWidth - floor, 2 * halfWidth - otherReach))
   const r = branchLayer(half)
   const l = branchLayer(half)
   const sides = new Map<Placement, [Branch, boolean]>()
@@ -104,8 +114,8 @@ export function layoutChain(board: Placement[], halfWidth: number): ChainLayout 
   left.forEach((b) => sides.set(b.tile, [b, false]))
   for (const p of [...right, ...left].map((b) => b.tile).sort((a, b) => a.o - b.o)) {
     const [b, isRight] = sides.get(p)!
-    if (isRight) r.add(b, 2 * halfWidth - l.reach)
-    else l.add(b, 2 * halfWidth - r.reach)
+    if (isRight) r.add(b, limit(l.reach))
+    else l.add(b, limit(r.reach))
   }
   r.tiles.forEach((t, i) => tiles.push({ ...t, p: right[i]!.tile }))
   l.tiles.forEach((t, i) => tiles.push({ ...t, x: -t.x, y: -t.y, rot: t.rot + 180, p: left[i]!.tile }))

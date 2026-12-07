@@ -4,7 +4,11 @@ import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { Field } from '@/shared/ui/Field'
 import { toast } from '@/shared/ui/toast'
-import { saveProfileName, saveProfilePhoto } from './sessionStore'
+import { Tile } from '@/features/game/tiles/Tile'
+import { useNavigate } from 'react-router'
+import { DEFAULT_COSMETICS, tileSkinVars } from '@/features/cosmetics/registry'
+import { useTileSkin } from '@/features/cosmetics/skinStore'
+import { saveProfileName, saveProfilePhoto, useSessionStore } from './sessionStore'
 import styles from './ProfilePhotoDialog.module.css'
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -237,6 +241,26 @@ export function ProfilePhotoDialog({ open, userId, username, avatarSrc, onClose 
           <Button type="submit" disabled={(!photo && !nameChanged) || loading} loading={saving}>Guardar cambios</Button>
         </div>
       </form>
+      <TileSkinLink onOpen={close} />
     </Dialog>
+  )
+}
+
+/** Entry to the skins screen: shows what is equipped now. */
+function TileSkinLink({ onOpen }: { onOpen: () => void }) {
+  const navigate = useNavigate()
+  const skin = useTileSkin(useSessionStore((s) => s.profile?.equipped?.tileSkin) ?? DEFAULT_COSMETICS.tileSkin)
+  return (
+    <button type="button" className={styles.skinLink} onClick={() => { onOpen(); navigate('/fichas', { viewTransition: true }) }}>
+      <span className={styles.skinPreview} style={tileSkinVars(skin)}>
+        <Tile a={6} b={1} pipShape={skin.pipShape} className={styles.skinTile} />
+        <Tile a={5} b={3} pipShape={skin.pipShape} className={styles.skinTile} />
+      </span>
+      <span className={styles.skinText}>
+        <span className={styles.skinName}>Skins de fichas</span>
+        <span className={styles.skinDesc}>Equipada: {skin.name}</span>
+      </span>
+      <span className={styles.skinState}>Ver colección</span>
+    </button>
   )
 }

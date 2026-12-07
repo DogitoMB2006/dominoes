@@ -38,7 +38,7 @@ test('a row that fits stays straight: no vertical non-doubles, all on y = 0', ()
 test('turns only when the row runs out, and never hangs a corner off a double', () => {
   // the double 1-1 fits at the row end, but the tile after it would not
   const board = chain([[6, 6], [6, 4], [4, 4], [4, 0], [0, 3], [3, 1], [1, 1], [1, 2]])
-  const tiles = layoutChain(board, 6.25).tiles // no left branch: the right one borrows up to 12
+  const tiles = layoutChain(board, 7.25).tiles // no left branch: the right one borrows up to 2 · 7.25 − 4 = 10.5
   const turned = tiles.filter((t) => t.y !== 0)
   assert.ok(turned.length > 0)
   // the double takes the corner itself (inline), the next tile runs back along the second row
@@ -49,7 +49,7 @@ test('turns only when the row runs out, and never hangs a corner off a double', 
   assert.equal(last.rot, 180)
   assert.ok(Math.abs(last.y - (dbl.y + 1.5 + GAP)) < eps, 'second row sits GAP under the corner')
   // every tile stays within halfWidth + one corner tile
-  for (const t of tiles) assert.ok(box(t)[2] <= 12 + 1 + GAP + eps)
+  for (const t of tiles) assert.ok(box(t)[2] <= 10.5 + 1 + GAP + eps)
 })
 
 test('a long branch uses the room a short branch leaves before turning', () => {
@@ -75,6 +75,21 @@ test('a tile already on the table never moves when the chain grows', () => {
         const same = after.find((u) => u.p.t === t.p.t)!
         assert.deepEqual([same.x, same.y, same.rot], [t.x, t.y, t.rot], `tile ${t.p.t} moved at halfWidth ${hw}`)
       }
+    }
+  }
+})
+
+test('a corner never hangs off a double, whichever branch grew first', () => {
+  // opener 6-6; the left branch grows first and would take almost all the width, so the
+  // right branch's first tile used to turn right off the opener double
+  const pips: Array<[number, number]> = [[4, 0], [0, 1], [1, 2], [2, 3], [3, 5], [5, 6], [6, 6], [6, 4], [4, 3]]
+  const order = [6, 5, 4, 3, 2, 1, 0, 7, 8]
+  const board = pips.map(([a, b], i) => ({ t: i, s: 0 as const, a, b, o: order[i]! }))
+  for (const hw of [4, 5, 6.5, 8]) {
+    const tiles = layoutChain(board, hw).tiles
+    const at = (i: number) => tiles.find((t) => t.p.t === i)!
+    for (let i = 0; i + 1 < board.length; i++) {
+      assert.ok(!(at(i).rot % 180 && at(i + 1).rot % 180), `tiles ${i} and ${i + 1} both vertical at halfWidth ${hw}`)
     }
   }
 })

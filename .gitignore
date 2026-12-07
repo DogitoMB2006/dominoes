@@ -21,3 +21,6 @@ Untitled*/
 supabase/.temp/
 supabase/migrations/20261206160000_room_inactivity.sql
 supabase/migrations/20261207000000_three_players.sql
+
+# Supabase migrations stay local
+supabase/migrations/

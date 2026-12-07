@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { AppHeader } from '@/app/AppHeader'
 import { Button } from '@/shared/ui/Button'
+import { Dialog } from '@/shared/ui/Dialog'
 import { toast } from '@/shared/ui/toast'
 import { errorMessage } from '@/shared/supabase/errors'
 import { useUserId } from '@/features/auth/sessionStore'
@@ -18,6 +19,7 @@ export function RoomPage() {
   const [room, setRoom] = useState<Room | null | undefined>(undefined)
   const [seats, setSeats] = useState<RoomSeat[]>([])
   const [busy, setBusy] = useState<string | null>(null)
+  const [confirmDisband, setConfirmDisband] = useState(false)
   const me = seats.find((s) => s.user_id === userId)
   const isSeated = room?.id === roomId && !!me
 
@@ -43,7 +45,11 @@ export function RoomPage() {
     if (!isSeated) return
     return roomService.subscribe(
       roomId,
-      (e) => (e.type === 'started' ? navigate(`/partida/${e.gameId}`, { viewTransition: true }) : void load()),
+      (e) => {
+        if (e.type === 'started') navigate(`/partida/${e.gameId}`, { viewTransition: true })
+        else if (e.type === 'closed') { toast('La mesa se cerró'); navigate('/', { replace: true, viewTransition: true }) }
+        else void load()
+      },
       () => void load(),
     )
   }, [isSeated, roomId, load, navigate])
@@ -153,9 +159,24 @@ export function RoomPage() {
                 Salir de la mesa
               </Button>
             )}
+            {isHost && room.status !== 'playing' && (
+              <Button variant="ghost" className={styles.danger} onClick={() => setConfirmDisband(true)}>
+                Cerrar mesa
+              </Button>
+            )}
           </div>
         </aside>
       </main>
+      <Dialog open={confirmDisband} onClose={() => setConfirmDisband(false)} title="¿Cerrar la mesa?" dismissible={busy !== 'disband'}>
+        <p className={styles.confirmText}>Todos saldrán de la mesa y el código dejará de funcionar.</p>
+        <div className={styles.confirmActions}>
+          <Button variant="quiet" onClick={() => setConfirmDisband(false)} disabled={busy === 'disband'}>Cancelar</Button>
+          <Button className={styles.dangerFill} loading={busy === 'disband'} onClick={() => void act('disband', async () => {
+            await roomService.disband(room.id)
+            navigate('/', { replace: true, viewTransition: true })
+          })}>Cerrar mesa</Button>
+        </div>
+      </Dialog>
     </div>
   )
 }

@@ -1,0 +1,52 @@
+.panel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: var(--s-7) var(--s-5) var(--s-6);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 80% at 50% 0%, oklch(0.36 0.07 160 / 0.16), transparent 60%),
+    var(--ink-900);
+  box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06) inset;
+  animation: rise var(--dur-3) var(--ease-out) both;
+}
+/* Inner frame line: a felt-table edge, not a dashed placeholder box. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: calc(var(--r-lg) - 8px);
+  border: 1px solid oklch(0.79 0.12 80 / 0.12);
+  pointer-events: none;
+}
+.art { width: min(240px, 70%); height: auto; overflow: visible; }
+.tileA, .tileB, .shadow, .spark { transform-box: fill-box; transform-origin: center; }
+.tileA { animation: drop var(--dur-4) var(--ease-out) both, float 3.6s ease-in-out var(--dur-4) infinite alternate; }
+.tileB { animation: drop var(--dur-4) var(--ease-out) 80ms both, float 3.6s ease-in-out calc(var(--dur-4) + 1.2s) infinite alternate; }
+.shadow { animation: breathe 3.6s ease-in-out var(--dur-4) infinite alternate; }
+.spark { animation: twinkle 2.4s ease-in-out 400ms infinite alternate both; }
+.spark + .spark { animation-delay: 1.4s; }
+
+.title { margin-top: var(--s-4); font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.text { margin-top: var(--s-2); max-width: 34ch; color: var(--text-2); text-wrap: pretty; }
+.cta { margin-top: var(--s-5); }
+.ornament { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-6); color: var(--brass-dim); }
+.ornament span { width: 48px; height: 1px; background: linear-gradient(90deg, transparent, currentColor); }
+.ornament span:last-child { transform: scaleX(-1); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-14px) scale(0.96); } }
+@keyframes float { to { transform: translateY(-5px); } }
+@keyframes breathe { to { transform: scaleX(0.9); opacity: 0.75; } }
+@keyframes twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+
+@media (max-width: 640px) {
+  .panel { padding: var(--s-6) var(--s-4) var(--s-5); }
+  .title { font-size: var(--text-lg); }
+  .ornament { margin-top: var(--s-5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .tileA, .tileB, .shadow, .spark { animation: none; }
+}
+:root[data-motion='reduced'] :is(.panel, .tileA, .tileB, .shadow, .spark) { animation: none; }

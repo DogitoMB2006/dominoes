@@ -3,6 +3,7 @@ import { useGameStore } from '../stores/gameStore'
 import { useViewStore } from '../stores/viewStore'
 import { playTile } from '../services/gameSession'
 import { cosmeticsFrom, DEFAULT_COSMETICS } from '@/features/cosmetics/registry'
+import { ensureTileSkins } from '@/features/cosmetics/skinStore'
 import type { PlayerCosmetics } from '@/features/cosmetics/types'
 import type { Placement } from '../engine/types'
 import { halfWidthFor, layoutChain } from './layoutChain'
@@ -28,6 +29,8 @@ export function Board() {
     seats?.forEach((s) => { map[s.seat] = cosmeticsFrom(s.equipped) })
     return map
   }, [seats])
+  // one request for every player's skin instead of one per tile
+  useEffect(() => { void ensureTileSkins(Object.values(cosmetics).map((c) => c.tileSkin)) }, [cosmetics])
 
   // Tiles present on first paint (or after a reload) appear in place; later ones fly in.
   const known = useRef<Set<number> | null>(null)

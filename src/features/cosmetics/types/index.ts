@@ -1,8 +1,15 @@
 /** Cosmetics are pure presentation: a 6-4 is the same tile to the rules engine in any skin. */
 
+export type Rarity = 'common' | 'uncommon' | 'epic' | 'legendary'
+
 export interface TileSkin {
   id: string
   name: string
+  /** one line for the skins picker */
+  description: string
+  rarity: Rarity
+  /** position in the collection, lowest first; leave gaps (0, 10, 20…) to slot new ones in */
+  sort?: number
   face: string
   faceShade: string
   edge: string
@@ -11,6 +18,8 @@ export interface TileSkin {
   back: string
   backMark: string
   pipShape: 'dot' | 'ring'
+  /** top highlight over the face; defaults to a bright ivory sheen */
+  sheen?: string
 }
 
 export interface TableTheme {

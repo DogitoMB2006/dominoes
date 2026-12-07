@@ -41,6 +41,7 @@ export const roomService = {
   takeSeat: (roomId: string, seat: number) => rpc('take_seat', { p_room: roomId, p_seat: seat }),
   setReady: (roomId: string, ready: boolean) => rpc('set_ready', { p_room: roomId, p_ready: ready }),
   leave: (roomId: string) => rpc('leave_room', { p_room: roomId }),
+  disband: (roomId: string) => rpc('disband_room', { p_room: roomId }),
   async start(roomId: string) {
     const { data, error } = await supabase.rpc('start_match', { p_room: roomId })
     if (error) throw error

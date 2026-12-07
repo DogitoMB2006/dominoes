@@ -3,7 +3,8 @@ import { Tile } from '../tiles/Tile'
 import { flipIn, flyIn } from '../animations/placement'
 import { takeOrigin } from '../stores/viewStore'
 import { sfx } from '../audio/sfx'
-import { placementFor, tileSkinSync, tileSkinVars } from '@/features/cosmetics/registry'
+import { placementFor, tileSkinVars } from '@/features/cosmetics/registry'
+import { useTileSkin } from '@/features/cosmetics/skinStore'
 import type { PlayerCosmetics } from '@/features/cosmetics/types'
 import type { LaidTile } from './layoutChain'
 import styles from './Board.module.css'
@@ -23,7 +24,7 @@ interface Props {
 export const BoardTile = memo(function BoardTile({ laid, unit, cx, cy, animate, mine, cosmetics, onLand }: Props) {
   const flyRef = useRef<HTMLDivElement>(null)
   const flipRef = useRef<HTMLDivElement>(null)
-  const skin = tileSkinSync(cosmetics.tileSkin)
+  const skin = useTileSkin(cosmetics.tileSkin)
   // captured at mount: later renders must not pull the back face out mid-flip
   const [withBack] = useState(animate && !mine)
 

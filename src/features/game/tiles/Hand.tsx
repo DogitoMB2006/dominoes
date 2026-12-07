@@ -7,7 +7,8 @@ import { rememberOrigin, useViewStore } from '../stores/viewStore'
 import { playTile } from '../services/gameSession'
 import { motionReduced } from '@/shared/prefs/prefsStore'
 import { SPRING_EASING } from '../animations/placement'
-import { tileSkinSync, tileSkinVars, cosmeticsFrom } from '@/features/cosmetics/registry'
+import { tileSkinVars, cosmeticsFrom } from '@/features/cosmetics/registry'
+import { useTileSkin } from '@/features/cosmetics/skinStore'
 import styles from './Hand.module.css'
 
 const EMPTY: TileCode[] = []
@@ -23,7 +24,7 @@ export function Hand() {
   const inFlight = useViewStore((s) => s.inFlight)
   const choosing = useViewStore((s) => s.endChoice?.tile ?? null)
 
-  const skin = tileSkinSync(cosmeticsFrom(equipped).tileSkin)
+  const skin = useTileSkin(cosmeticsFrom(equipped).tileSkin)
   const skinStyle = useMemo(() => tileSkinVars(skin), [skin])
   const sorted = useMemo(() => [...tiles].sort((a, b) => hi(b) - hi(a) || lo(b) - lo(a)), [tiles])
 

@@ -7,19 +7,19 @@ const items = [
   { key: 'sound', label: 'Sonido', detail: 'Golpe de ficha y avisos' },
 ] as const
 
-/** Native popover: light-dismiss and Esc for free. */
-export function PrefsMenu() {
+/** Native popover: light-dismiss and Esc for free. With `external`, the app nav's Ajustes tab is the trigger. */
+export function PrefsMenu({ external = false }: { external?: boolean }) {
   const prefs = usePrefs()
   return (
     <>
-      <button type="button" className={styles.trigger} popoverTarget="prefs-menu" aria-label="Ajustes">
+      {!external && <button type="button" className={styles.trigger} popoverTarget="prefs-menu" aria-label="Ajustes">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
           <path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           <circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
           <circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
         </svg>
-      </button>
-      <div id="prefs-menu" popover="auto" className={styles.menu}>
+      </button>}
+      <div id="prefs-menu" popover="auto" className={styles.menu} data-external={external || undefined}>
         <p className={styles.heading}>Ajustes de esta pantalla</p>
         {items.map((it) => (
           <label key={it.key} className={styles.row}>

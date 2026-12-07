@@ -1,0 +1,192 @@
+.shell {
+  min-height: 100dvh;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  display: flex;
+  flex-direction: column;
+}
+.main {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-5) calc(var(--s-8) + env(safe-area-inset-bottom));
+  display: grid;
+  gap: var(--s-6);
+}
+.heading { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.03em; }
+.sub { color: var(--text-2); margin-top: var(--s-2); text-wrap: pretty; }
+
+/* Rarity colors: the frame tint, the label and the filter chip share one variable. */
+[data-rarity] { --rar: oklch(0.74 0.012 70); }
+[data-rarity='uncommon'] { --rar: oklch(0.76 0.13 150); }
+[data-rarity='epic'] { --rar: oklch(0.72 0.15 305); }
+[data-rarity='legendary'] { --rar: oklch(0.82 0.14 65); }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+
+/* ---------- Stage: the selected skin, big, on the felt ---------- */
+.stage {
+  position: sticky;
+  top: var(--s-4);
+  display: grid;
+  border-radius: var(--r-lg);
+  background: var(--ink-900);
+  box-shadow: 0 0 0 1px var(--ink-800), var(--shadow-2);
+  overflow: hidden;
+}
+.felt {
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  padding: var(--s-6) var(--s-4);
+  background:
+    radial-gradient(60% 55% at 50% 45%, color-mix(in oklch, var(--rar) 14%, transparent), transparent 70%),
+    radial-gradient(85% 75% at 50% 40%, var(--felt), var(--felt-deep) 90%);
+  transition: background var(--dur-3) var(--ease-out);
+}
+.fan { display: flex; align-items: flex-end; gap: clamp(6px, 1.4vw, 12px); }
+.stageSlot {
+  --off: calc(var(--i) - 2);
+  display: block;
+  width: clamp(40px, 7vw, 60px);
+  transform: rotate(calc(var(--off) * 5deg)) translateY(calc(var(--off) * var(--off) * 5px));
+  animation: deal var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(var(--i) * 40ms);
+}
+.stageTile { width: 100%; }
+@keyframes deal {
+  from { opacity: 0; transform: translateY(18px) rotate(0deg); }
+}
+/* Equip moment: the hand lifts once and settles, the felt glows in the rarity color. */
+.fan[data-equipped-now] .stageSlot { animation: equip-lift 520ms var(--ease-spring) both; animation-delay: calc(var(--i) * 45ms); }
+@keyframes equip-lift {
+  0% { transform: rotate(calc(var(--off) * 5deg)) translateY(calc(var(--off) * var(--off) * 5px)); }
+  40% { transform: rotate(calc(var(--off) * 7deg)) translateY(calc(var(--off) * var(--off) * 5px - 14px)) scale(1.05); }
+}
+
+.info { display: grid; gap: var(--s-2); padding: var(--s-5); }
+.rarity {
+  justify-self: start;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--rar);
+}
+.name { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; line-height: 1.1; text-wrap: balance; }
+.desc { color: var(--text-2); text-wrap: pretty; }
+.equipRow { margin-top: var(--s-3); min-height: 52px; display: flex; align-items: center; }
+.equippedNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 var(--s-4) 0 var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--ink-800);
+  color: var(--text-1);
+  font-weight: 600;
+}
+.equippedNote svg { color: var(--ok); }
+.equippedNote[data-fresh] { animation: stamp var(--dur-3) var(--ease-spring) both; }
+@keyframes stamp { from { opacity: 0; transform: scale(0.6); } }
+
+/* ---------- Collection ---------- */
+.collection { display: grid; gap: var(--s-4); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--ink-700);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-2), border-color var(--dur-2), color var(--dur-2), scale var(--dur-1) var(--ease-out);
+}
+.chip[data-rarity] { color: var(--rar); }
+.chip[aria-pressed='true'] { background: var(--ink-800); border-color: var(--text-3); color: var(--text-1); }
+.chip[data-rarity][aria-pressed='true'] { border-color: var(--rar); color: var(--rar); }
+.chip:active { scale: 0.96; }
+.chipCount { font-variant-numeric: tabular-nums; color: var(--text-3); font-weight: 500; }
+.empty { display: grid; justify-items: start; gap: var(--s-3); color: var(--text-2); padding: var(--s-5) 0; text-wrap: pretty; }
+.more { justify-self: center; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  position: relative;
+  display: grid;
+  width: 100%;
+  padding: 6px 6px var(--s-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--ink-900);
+  box-shadow: 0 0 0 1px var(--ink-800);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out), scale var(--dur-1) var(--ease-out);
+}
+.card[aria-pressed='true'] { box-shadow: 0 0 0 2px oklch(1 0 0 / 0.78), 0 8px 20px oklch(0 0 0 / 0.35); }
+.card:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { translate: 0 -2px; box-shadow: 0 0 0 1px var(--ink-700), 0 8px 20px oklch(0 0 0 / 0.3); }
+  .card[aria-pressed='true']:hover { box-shadow: 0 0 0 2px oklch(1 0 0 / 0.78), 0 10px 24px oklch(0 0 0 / 0.38); }
+}
+.cardArt {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--s-4) 0;
+  border-radius: calc(var(--r-md) - 6px);
+  background:
+    radial-gradient(70% 70% at 50% 35%, color-mix(in oklch, var(--rar) 18%, transparent), transparent 75%),
+    radial-gradient(85% 75% at 50% 40%, var(--felt), var(--felt-deep) 90%);
+}
+.cardTile { width: 30px; transition: translate var(--dur-2) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .cardTile:first-child { translate: 0 -3px; }
+}
+.cardName { padding: var(--s-2) var(--s-2) 0; font-weight: 600; font-size: var(--text-sm); }
+.cardRarity { padding: 0 var(--s-2); font-size: var(--text-xs); font-weight: 600; color: var(--rar); }
+.cardBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: oklch(0.14 0.012 50 / 0.85);
+  color: var(--text-1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .main { padding: var(--s-5) var(--s-3) calc(var(--s-7) + env(safe-area-inset-bottom)); gap: var(--s-5); }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { position: static; }
+  .felt { min-height: 200px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
+
+:root[data-motion='reduced'] .stageSlot,
+:root[data-motion='reduced'] .fan[data-equipped-now] .stageSlot { animation: fade var(--dur-2) ease-out both; }
+:root[data-motion='reduced'] .equippedNote[data-fresh] { animation: fade var(--dur-2) ease-out both; }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stageSlot, .fan[data-equipped-now] .stageSlot, .equippedNote[data-fresh] { animation: fade var(--dur-2) ease-out both; }
+}

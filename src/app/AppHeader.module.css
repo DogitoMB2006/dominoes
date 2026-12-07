@@ -1,14 +1,18 @@
 .header {
+  --tabbar-h: 64px;
   display: flex;
   align-items: center;
   gap: var(--s-4);
   padding: var(--s-3) var(--s-5);
   padding-top: max(var(--s-3), env(safe-area-inset-top));
+  border-bottom: 1px solid oklch(1 0 0 / 0.05);
 }
 .brand {
+  flex: 1 1 0;
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   color: var(--text-1);
   text-decoration: none;
   font-family: var(--font-display);
@@ -17,57 +21,195 @@
   letter-spacing: -0.01em;
 }
 .middle { flex: 1; min-width: 0; display: flex; justify-content: center; }
-.middle:empty { display: none; }
-.right { display: flex; align-items: center; gap: var(--s-2); margin-inline-start: auto; }
-.profile {
+
+/* ---- Main nav: centered tabs; a glass pill slides to the active tab ---- */
+.nav {
+  display: flex;
+  gap: var(--s-1);
+  padding: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--ink-900);
+  box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06) inset;
+}
+.tab {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
   align-items: center;
-  justify-content: center;
   gap: var(--s-2);
-  padding: 0 var(--s-2);
+  min-height: 40px;
+  padding: 0 var(--s-4);
   border: 0;
   border-radius: var(--r-pill);
   background: transparent;
-  transition: background-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-2) ease, transform var(--dur-1) var(--ease-out);
 }
-.profile:active { transform: scale(0.96); background: oklch(1 0 0 / 0.05); }
+.tab svg { flex: none; transition: transform var(--dur-2) var(--ease-out); }
+.tab:active { transform: scale(0.96); }
+.tab:disabled { opacity: 0.5; cursor: default; }
+.active { color: var(--text-1); }
+.active svg { color: var(--brass); }
+.pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  /* Glass: translucent so the labels stay readable while it slides over them. */
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.11), oklch(1 0 0 / 0.05));
+  box-shadow: 0 1px 0 oklch(1 0 0 / 0.14) inset, 0 0 0 1px oklch(1 0 0 / 0.06) inset, 0 4px 14px oklch(0 0 0 / 0.22);
+  view-transition-name: nav-pill;
+}
+/* The pill slides between tabs on navigation; old and new snapshots are the same glass, so skip the crossfade. */
+::view-transition-group(nav-pill) { animation-duration: 700ms; animation-timing-function: var(--ease-glide); }
+::view-transition-old(nav-pill) { animation: none; opacity: 0; }
+/* Header and tab bar stay put across pages (no lift with the page); only their labels crossfade. */
+/* Not on phones: there the fixed tab bar lives inside the header, and a named ancestor can trap it. */
+@media (min-width: 721px) { .header { view-transition-name: app-header; } }
+.nav { view-transition-name: app-nav; }
+::view-transition-group(app-header), ::view-transition-group(app-nav) { animation-duration: 700ms; }
+::view-transition-old(app-header), ::view-transition-new(app-header),
+::view-transition-old(app-nav), ::view-transition-new(app-nav) { animation-duration: 300ms; animation-timing-function: ease; }
+::view-transition-new(nav-pill) { animation: none; }
+.prefsTab { anchor-name: --prefs; }
+.tab:focus-visible, .userBtn:focus-visible, .menuItem:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+/* ---- User button + menu ---- */
+.right { flex: 1 1 0; display: flex; justify-content: flex-end; align-items: center; }
+.userBtn {
+  anchor-name: --user;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-2) 0 var(--s-1);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-2);
+  transition: background-color var(--dur-2) ease, transform var(--dur-1) var(--ease-out);
+}
+.userBtn:active { transform: scale(0.96); background: oklch(1 0 0 / 0.05); }
 .user {
   max-width: 14ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-sm);
-  color: var(--text-2);
+  font-weight: 600;
+  color: var(--text-1);
 }
-.signout {
+.chev { display: grid; color: var(--text-3); transition: transform var(--dur-2) var(--ease-out); }
+.userBtn:has(+ .menu:popover-open) .chev { transform: rotate(180deg); }
+.userBtn:has(+ .menu:popover-open) { background: oklch(1 0 0 / 0.05); }
+
+.menu {
+  position-anchor: --user;
+  inset: auto;
+  top: anchor(bottom, calc(60px + env(safe-area-inset-top)));
+  right: anchor(right, max(12px, env(safe-area-inset-right)));
+  margin: 8px 0 0;
+  width: min(240px, calc(100vw - 24px));
+  padding: var(--s-2);
+  border: 1px solid var(--ink-700);
+  border-radius: var(--r-md);
+  background: var(--ink-850);
+  color: var(--text-1);
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transform-origin: top right;
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out),
+    overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete;
+}
+.menu:popover-open { opacity: 1; transform: none; }
+@starting-style { .menu:popover-open { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@supports not (top: anchor(bottom)) {
+  .menu { top: calc(60px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+}
+.menuHead { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-3); }
+.menuName { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
   min-height: 44px;
   padding: 0 var(--s-3);
   border: 0;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-sm);
   background: transparent;
-  color: var(--text-3);
+  color: var(--text-2);
+  font: inherit;
   font-size: var(--text-sm);
-  transition: color var(--dur-2), background-color var(--dur-2);
+  font-weight: 500;
+  text-align: start;
+  text-decoration: none;
+  transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
 }
-.signout:active { color: var(--text-1); background: oklch(1 0 0 / 0.05); }
+.menuItem:active { background: oklch(1 0 0 / 0.06); color: var(--text-1); }
+.sep { margin: var(--s-1) var(--s-2); border: 0; border-top: 1px solid var(--ink-700); }
+.signout { color: var(--danger); }
+.signout:active { color: var(--danger); }
+
 @media (hover: hover) and (pointer: fine) {
-  .profile:hover { background: oklch(1 0 0 / 0.05); }
-  .signout:hover { color: var(--text-1); background: oklch(1 0 0 / 0.05); }
+  .tab:hover:not(:disabled) { color: var(--text-1); }
+  .tab:hover:not(:disabled) svg { transform: translateY(-1px); }
+  .userBtn:hover { background: oklch(1 0 0 / 0.05); }
+  .menuItem:hover { background: oklch(1 0 0 / 0.06); color: var(--text-1); }
+  .signout:hover { color: var(--danger); }
 }
-@media (max-width: 440px) {
-  .header:has(.middle:not(:empty)) { flex-wrap: wrap; }
-  .middle:not(:empty) { order: 1; flex-basis: 100%; }
+
+/* Labels go before the nav would crowd the brand. */
+@media (max-width: 900px) {
+  .user, .chev { display: none; }
+  .userBtn { padding: 0 var(--s-1); }
 }
+
+/* Phone: nav becomes a bottom tab bar, one thumb away. */
+@media (max-width: 720px) {
+  .header { gap: var(--s-2); padding-inline: var(--s-4); border-bottom: 0; }
+  .brand { font-size: 1.125rem; gap: var(--s-2); }
+  .nav {
+    position: fixed;
+    z-index: 20;
+    inset: auto 0 0 0;
+    justify-content: space-around;
+    gap: 0;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding: var(--s-1) max(var(--s-2), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--s-2), env(safe-area-inset-left));
+    border-radius: 0;
+    background: oklch(0.16 0.013 50 / 0.94);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 -1px 0 oklch(1 0 0 / 0.06);
+  }
+  .tab {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 0;
+    height: calc(var(--tabbar-h) - var(--s-2));
+    padding: 0;
+    border-radius: var(--r-md);
+    font-size: 0.6875rem;
+  }
+  .tab svg { width: 22px; height: 22px; }
+  .pill { inset: 4px 12%; border-radius: var(--r-pill); }
+  :global(body):has(.nav) { padding-bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .profile:active { transform: none; }
+  .tab:active, .userBtn:active { transform: none; }
+  ::view-transition-group(nav-pill) { animation-duration: 0s; }
 }
-:root[data-motion='reduced'] .profile:active { transform: none; }
-@media (max-width: 520px) {
-  .user { display: none; }
-  .header { gap: var(--s-2); padding-inline: var(--s-3); }
-  .brand { min-height: 44px; gap: var(--s-2); font-size: 1.125rem; }
-  .right { gap: 0; }
-  .signout { padding-inline: var(--s-2); }
+:root[data-motion='reduced'] .tab:active, :root[data-motion='reduced'] .userBtn:active { transform: none; }
+:root[data-motion='reduced']::view-transition-group(nav-pill) { animation-duration: 0s; }
+@media (prefers-reduced-transparency: reduce) {
+  .pill { background: var(--ink-800); }
 }

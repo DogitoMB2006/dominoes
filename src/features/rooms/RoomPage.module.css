@@ -137,3 +137,8 @@
   .codeLabel { display: none; }
   .code { font-size: var(--text-sm); letter-spacing: 0.1em; }
 }
+
+.cta .danger { color: var(--danger); }
+.confirmActions .dangerFill { background: var(--danger); color: var(--ink-950); box-shadow: none; }
+.confirmText { color: var(--text-2); margin-bottom: var(--s-5); text-wrap: pretty; }
+.confirmActions { display: flex; justify-content: flex-end; gap: var(--s-3); flex-wrap: wrap; }

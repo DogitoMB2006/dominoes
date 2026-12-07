@@ -49,6 +49,12 @@ export async function saveProfileName(userId: string, username: string) {
     : {})
 }
 
+export async function equipTileSkin(skin: string) {
+  const { data, error } = await supabase.rpc('equip_tile_skin', { p_skin: skin })
+  if (error) throw error
+  useSessionStore.setState(({ profile }) => profile ? { profile: { ...profile, equipped: data as Record<string, string> } } : {})
+}
+
 // One listener for the app lifetime; INITIAL_SESSION covers the first load.
 supabase.auth.onAuthStateChange((_event, session) => {
   const prev = useSessionStore.getState().session

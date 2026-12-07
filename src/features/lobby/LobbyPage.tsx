@@ -1,17 +1,26 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AppHeader } from '@/app/AppHeader'
 import { Button } from '@/shared/ui/Button'
 import { errorMessage } from '@/shared/supabase/errors'
 import { toast } from '@/shared/ui/toast'
 import { useUserId } from '@/features/auth/sessionStore'
+import type { RoomMode } from '@/features/game/engine/types'
+import { type IconProps, IconDuel, IconGrid, IconHash, IconPairs, IconPeople, IconPlus, IconRefresh, IconTrio } from '@/shared/ui/icons'
 import { lobbyService, type LobbyRoom } from './lobbyService'
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { RoomRow } from './RoomRow'
+import { EmptyTables } from './EmptyTables'
 import styles from './LobbyPage.module.css'
 
 const REFRESH_MS = 15_000
 const CODE_FORM = 'code-form'
+const FILTERS: { value: RoomMode | null; label: string; Icon: (p: IconProps) => React.ReactNode }[] = [
+  { value: null, label: 'Todas', Icon: IconGrid },
+  { value: '1v1', label: '1 vs 1', Icon: IconDuel },
+  { value: '2v2', label: '2 vs 2', Icon: IconPairs },
+  { value: '1v1v1', label: '3 jugadores', Icon: IconTrio },
+]
 
 export function LobbyPage() {
   const userId = useUserId()
@@ -22,17 +31,26 @@ export function LobbyPage() {
   const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState<string | null>(null)
   const [active, setActive] = useState<{ room_id: string; rooms: { code: string } } | null>(null)
+  const [mode, setMode] = useState<RoomMode | null>(null)
+  const [spin, setSpin] = useState(0)
+  const [filtering, setFiltering] = useState(false)
+  const lastReq = useRef(0)
 
   const refresh = useCallback(async () => {
+    const req = ++lastReq.current
     try {
-      const page = await lobbyService.listRooms()
+      const page = await lobbyService.listRooms(undefined, mode ?? undefined)
+      if (req !== lastReq.current) return // a newer filter/refresh already answered
       setRooms(page.rooms)
       setHasMore(page.hasMore)
     } catch (err) {
+      if (req !== lastReq.current) return
       toast(errorMessage(err), 'error')
       setRooms((r) => r ?? [])
+    } finally {
+      if (req === lastReq.current) setFiltering(false)
     }
-  }, [])
+  }, [mode])
 
   useEffect(() => {
     void refresh()
@@ -50,7 +68,7 @@ export function LobbyPage() {
     if (!last) return
     setLoadingMore(true)
     try {
-      const page = await lobbyService.listRooms(last)
+      const page = await lobbyService.listRooms(last, mode ?? undefined)
       setRooms((r) => [...(r ?? []), ...page.rooms])
       setHasMore(page.hasMore)
     } finally {
@@ -67,6 +85,12 @@ export function LobbyPage() {
       toast(errorMessage(err), 'error')
       setJoining(null)
     }
+  }
+
+  function pickMode(next: RoomMode | null) {
+    if (next === mode) return
+    setFiltering(true) // keep the current list on screen, dimmed, until the new one arrives
+    setMode(next)
   }
 
   function joinByCode(e: FormEvent<HTMLFormElement>) {
@@ -87,11 +111,14 @@ export function LobbyPage() {
           </div>
           <div className={styles.actions}>
             <form className={styles.codeForm} onSubmit={joinByCode}>
-              <label htmlFor="room-code" className="visually-hidden">Código de sala</label>
-              <input id="room-code" name="code" className={styles.codeInput} placeholder="CÓDIGO" maxLength={5} autoComplete="off" autoCapitalize="characters" autoCorrect="off" enterKeyHint="go" spellCheck={false} />
-              <Button type="submit" variant="quiet" loading={joining === CODE_FORM}>Unirme</Button>
+              <label className={styles.codeField}>
+                <span className="visually-hidden">Código de sala</span>
+                <IconHash size={18} />
+                <input name="code" className={styles.codeInput} placeholder="CÓDIGO" maxLength={5} autoComplete="off" autoCapitalize="characters" autoCorrect="off" enterKeyHint="go" spellCheck={false} />
+              </label>
+              <Button type="submit" variant="quiet" loading={joining === CODE_FORM}><IconPeople size={18} />Unirme</Button>
             </form>
-            <Button onClick={() => setCreating(true)}>Crear mesa</Button>
+            <Button onClick={() => setCreating(true)} className={styles.create}><IconPlus size={18} />Crear mesa</Button>
           </div>
         </section>
 
@@ -106,20 +133,27 @@ export function LobbyPage() {
         <section aria-labelledby="rooms-heading" className={styles.listWrap}>
           <div className={styles.listHead}>
             <h2 id="rooms-heading" className="visually-hidden">Lista de mesas</h2>
-            <span className={styles.count}>{rooms ? `${rooms.length}${hasMore ? '+' : ''} mesas esperando` : 'Buscando mesas…'}</span>
-            <button type="button" className={styles.refresh} onClick={() => void refresh()} aria-label="Actualizar lista">
-              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
+            <div className={styles.filters} role="group" aria-label="Filtrar por modo">
+              {FILTERS.map(({ value, label, Icon }) => (
+                <button key={label} type="button" className={styles.chip} aria-pressed={mode === value} onClick={() => pickMode(value)}>
+                  <Icon />{label}
+                </button>
+              ))}
+            </div>
+            <div className={styles.status}>
+              <button type="button" className={styles.refresh} onClick={() => { setSpin((n) => n + 1); void refresh() }} aria-label="Actualizar lista">
+                <span style={{ '--turns': spin } as React.CSSProperties}><IconRefresh size={18} /></span>
+              </button>
+            </div>
           </div>
 
+          <div className={styles.results} aria-busy={filtering || rooms === null}>
           {rooms === null ? (
             <ul className={styles.list} aria-busy>
               {[0, 1, 2].map((i) => <li key={i} className={styles.skeleton} />)}
             </ul>
           ) : rooms.length === 0 ? (
-            <div className={styles.empty}>
-              <p className={styles.emptyTitle}>No hay mesas abiertas</p>
-            </div>
+            <EmptyTables filtered={mode !== null} onCreate={() => setCreating(true)} />
           ) : (
             <ul className={styles.list}>
               {rooms.map((r, i) => (
@@ -127,6 +161,7 @@ export function LobbyPage() {
               ))}
             </ul>
           )}
+          </div>
           {hasMore && (
             <Button variant="ghost" onClick={() => void loadMore()} loading={loadingMore} className={styles.more}>Ver más mesas</Button>
           )}

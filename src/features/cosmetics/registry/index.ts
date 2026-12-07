@@ -1,15 +1,13 @@
 import type { CSSProperties } from 'react'
 import type { PlacementAnimation, PlayerCosmetics, TableTheme, TileSkin } from '../types'
-import { classicTileSkin } from '../tile-skins/classic'
 import { clubTheme } from '../themes/club'
 
 /**
- * id -> definition. Future cosmetics register a lazy loader here (`() => import('../tile-skins/x')`)
- * so their code and assets only download when someone at the table has them equipped.
+ * Built-in cosmetics by id. Tile skins live in the database catalog instead (see skinStore):
+ * only the built-in classic skin ships with the app, as the fallback while others load.
  */
 type Entry<T> = T | (() => Promise<T>)
 
-const tileSkins: Record<string, Entry<TileSkin>> = { classic: classicTileSkin }
 const tableThemes: Record<string, Entry<TableTheme>> = { club: clubTheme }
 const placements: Record<string, PlacementAnimation> = {
   classic: { id: 'classic', durationMs: 560, arc: 1.4, spin: 0, landBounce: 0.06 },
@@ -28,14 +26,6 @@ async function resolve<T>(kind: string, table: Record<string, Entry<T>>, id: str
   return cache.get(key) as T
 }
 
-/** Synchronous lookup: returns the loaded definition or the default while a lazy one loads. */
-export function tileSkinSync(id: string | undefined): TileSkin {
-  const e = id ? tileSkins[id] : undefined
-  if (e && typeof e !== 'function') return e
-  return (cache.get(`skin:${id}`) as TileSkin | undefined) ?? classicTileSkin
-}
-
-export const loadTileSkin = (id: string) => resolve('skin', tileSkins, id, classicTileSkin)
 export const loadTableTheme = (id: string) => resolve('theme', tableThemes, id, clubTheme)
 
 export function tableThemeSync(id: string | undefined): TableTheme {
@@ -61,6 +51,7 @@ export function tileSkinVars(skin: TileSkin): CSSProperties {
     '--tile-divider': skin.divider,
     '--tile-back': skin.back,
     '--tile-back-mark': skin.backMark,
+    '--tile-sheen': skin.sheen ?? 'oklch(1 0 0 / 0.55)',
   } as CSSProperties
 }
 

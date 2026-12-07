@@ -2,7 +2,7 @@
   position: relative;
   border-radius: 12% / 6%;
   background:
-    linear-gradient(160deg, oklch(1 0 0 / 0.55), transparent 38%),
+    linear-gradient(160deg, var(--tile-sheen, oklch(1 0 0 / 0.55)), transparent 38%),
     linear-gradient(180deg, var(--tile-face), var(--tile-face-shade));
   box-shadow: var(--shadow-tile);
   contain: layout paint;
