@@ -13,6 +13,8 @@ function Svg({ size = 20, children }: P & { children: React.ReactNode }) {
 export const IconPlay = (p: P) => <Svg {...p}><rect x="4" y="5" width="7" height="14" rx="2" /><rect x="13" y="5" width="7" height="14" rx="2" /><path d="M4 12h7M13 12h7" /><circle cx="7.5" cy="8.5" r=".6" fill="currentColor" /><circle cx="16.5" cy="15.5" r=".6" fill="currentColor" /></Svg>
 export const IconUser = (p: P) => <Svg {...p}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5" /></Svg>
 export const IconBrush = (p: P) => <Svg {...p}><path d="M19.5 4.5c-2.6 1.4-6.3 5-8.4 7.9l2.5 2.5c2.9-2.1 6.5-5.8 7.9-8.4a1.4 1.4 0 0 0-2-2z" /><path d="M10.2 13.5c-2 0-3.5 1.4-3.6 3.4-.1 1.4-.9 2.3-2.1 2.6 3.4 1.2 7.6.4 8.2-3.5z" /></Svg>
+export const IconCrown = (p: P) => <Svg {...p}><path d="M4.5 18L3 8l5 4 4-6 4 6 5-4-1.5 10z" /></Svg>
+export const IconPlayCircle = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M10.2 8.8v6.4l5-3.2z" fill="currentColor" /></Svg>
 export const IconSliders = (p: P) => <Svg {...p}><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2.2" /><circle cx="8" cy="17" r="2.2" /></Svg>
 export const IconChevron = (p: P) => <Svg {...p}><path d="M7 10l5 5 5-5" /></Svg>
 export const IconPlus = (p: P) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
