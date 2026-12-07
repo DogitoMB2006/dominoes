@@ -13,7 +13,8 @@ import styles from './ProfilePhotoDialog.module.css'
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 const MAX_PIXELS = 50_000_000
-const AVATAR_SIZE = 512
+// Shown at 56px at most; 256 covers 3x screens and is ~4x lighter than 512.
+const AVATAR_SIZE = 256
 const CENTER = { zoom: 1, x: 0.5, y: 0.5 }
 
 interface Props {
@@ -45,7 +46,7 @@ function encodeCrop(photo: Photo, crop: typeof CENTER) {
   context.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE)
   context.drawImage(photo.image, left, top, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE)
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Image encoding failed')), 'image/jpeg', 0.88)
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Image encoding failed')), 'image/jpeg', 0.85)
   })
 }
 

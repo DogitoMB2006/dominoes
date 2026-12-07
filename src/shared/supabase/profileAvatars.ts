@@ -16,7 +16,8 @@ export async function uploadAvatar(userId: string, photo: Blob) {
   const { error } = await avatars.upload(pathFor(userId), photo, {
     upsert: true,
     contentType: 'image/jpeg',
-    cacheControl: '60',
+    // The URL carries a version nonce that changes on every upload, so a cached copy never goes stale.
+    cacheControl: '31536000',
   })
   if (error) throw error
 }
