@@ -1,13 +1,13 @@
 import type { TileSkin } from '../types'
 
-// exclusive: only players with a cosmetic_grants row (frito23) can see and equip it
+// Eto e excluivo para frito
 export const rosaTileSkin: TileSkin = {
   id: 'rosa',
   name: 'Rosa 002',
   rarity: 'legendary',
   sort: -8,
   exclusive: true,
-  description: 'Rosa, pétalos y brillos. Exclusiva de frito23.',
+  description: 'Para ti daddy, de tu mujel zero two,  exclusiva de frito23.',
   face: 'oklch(0.96 0.02 355)',
   faceShade: 'oklch(0.91 0.04 355)',
   edge: 'oklch(0.62 0.15 355)',
