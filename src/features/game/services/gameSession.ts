@@ -12,9 +12,14 @@ import { gameTransport } from './index'
 
 let current: string | null = null
 let syncing: Promise<void> | null = null
+/** last time the server told us anything; the watchdog resyncs when this goes stale */
+let lastHeard = 0
+// shortcut: polls a snapshot after 15 s of silence, fine for a few tables per client; upgrade to a server heartbeat if load grows.
+const SILENCE_MS = 15_000
 
 function adoptSnapshot(s: GameSnapshot) {
   const prev = useGameStore.getState().snap
+  lastHeard = Date.now()
   if (prev && s.v < prev.v) return
   setSnapshot(s)
   const newHand = !prev || prev.handNo !== s.handNo
@@ -23,7 +28,9 @@ function adoptSnapshot(s: GameSnapshot) {
   useViewStore.setState({
     displayTurn: s.turn,
     summaryVisible: s.status !== 'playing' && !!s.lastHand,
-    ...(newHand || forfeited ? { boardMood: 'normal', endChoice: null, inFlight: null } : {}),
+    // the snapshot already holds the outcome of any play we were waiting on
+    inFlight: null,
+    ...(newHand || forfeited ? { boardMood: 'normal', endChoice: null } : {}),
   })
   if (newHand && prev) sfx.play('deal')
 }
@@ -49,8 +56,14 @@ function resync(gameId: string) {
 
 function handleDelta(gameId: string, d: GameDelta) {
   if (current !== gameId) return
+  lastHeard = Date.now()
   const snap = useGameStore.getState().snap
-  if (!snap && !d.duplicate) {
+  // the server already moved past what we sent (someone else dealt, a retried play): catch up
+  if (d.duplicate) {
+    void resync(gameId)
+    return
+  }
+  if (!snap) {
     void resync(gameId).then(() => {
       const loaded = useGameStore.getState().snap
       if (loaded?.id === gameId && loaded.v < d.v) handleDelta(gameId, d)
@@ -85,9 +98,17 @@ export function startSession(gameId: string) {
   })
   const onVisible = () => document.visibilityState === 'visible' && void resync(gameId)
   document.addEventListener('visibilitychange', onVisible)
+  // a dropped broadcast or a dead socket would otherwise freeze the table forever
+  lastHeard = Date.now()
+  const watchdog = setInterval(() => {
+    const status = useGameStore.getState().snap?.status
+    if (status === 'finished' || document.visibilityState !== 'visible') return
+    if (Date.now() - lastHeard > SILENCE_MS) void resync(gameId)
+  }, 5_000)
   return () => {
     current = null
     syncing = null
+    clearInterval(watchdog)
     unsubscribe()
     document.removeEventListener('visibilitychange', onVisible)
     clearTimeline()
@@ -125,8 +146,9 @@ export async function playTile(tile: TileCode, end: End) {
     handleDelta(snap.id, await gameTransport.play(snap.id, tile, end, snap.v))
   } catch (err) {
     useViewStore.setState({ inFlight: null })
-    if (errorCode(err) === 'stale_version') void resync(snap.id)
-    else toast(errorMessage(err), 'error')
+    // a timeout may hide a play the server did commit: always check the real state
+    void resync(snap.id)
+    if (errorCode(err) !== 'stale_version') toast(errorMessage(err), 'error')
   }
 }
 
@@ -136,6 +158,7 @@ export async function dealNextHand() {
   try {
     handleDelta(snap.id, await gameTransport.nextHand(snap.id, snap.v))
   } catch (err) {
+    void resync(snap.id)
     toast(errorMessage(err), 'error')
   }
 }
