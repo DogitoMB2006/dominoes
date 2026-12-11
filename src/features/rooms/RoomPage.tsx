@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { AppHeader } from '@/app/AppHeader'
 import { Button } from '@/shared/ui/Button'
@@ -7,8 +7,9 @@ import { toast } from '@/shared/ui/toast'
 import { errorMessage } from '@/shared/supabase/errors'
 import { motionReduced } from '@/shared/prefs/prefsStore'
 import { useUserId } from '@/features/auth/sessionStore'
+import { CreateRoomDialog } from '@/features/lobby/CreateRoomDialog'
 import { lobbyService } from '@/features/lobby/lobbyService'
-import { IconDie, IconDuel, IconLink, IconLock, IconLogout, IconPairs, IconPlayTri, IconRun, IconScale, IconTrash, IconTrio, IconTrophy } from '@/shared/ui/icons'
+import { IconDie, IconDuel, IconLink, IconLock, IconLogout, IconPairs, IconPlayTri, IconRun, IconScale, IconSliders, IconTrash, IconTrio, IconTrophy } from '@/shared/ui/icons'
 import { roomService, type Room, type RoomSeat, type Spectator } from './roomService'
 import { SeatSpot } from './SeatSpot'
 import { playersOf } from '@/features/game/engine/rules'
@@ -36,6 +37,8 @@ export function RoomPage() {
   const [copied, setCopied] = useState<'code' | 'link' | null>(null)
   const [lit, setLit] = useState(false)
   const [confirmDisband, setConfirmDisband] = useState(false)
+  // `n` remounts the dialog on each opening, so it starts from the room as it is now
+  const [edit, setEdit] = useState({ open: false, n: 0 })
   const [lifting, setLifting] = useState(false)
   // the server broadcast and our own reload can both announce the same start
   const starting = useRef(false)
@@ -204,13 +207,18 @@ export function RoomPage() {
             </button>
           </header>
 
-          <dl className={styles.rules}>
-            <div><dt><IconTrophy />Partida a</dt><dd>{room.rules.target} puntos</dd></div>
-            <div><dt><IconScale />Tranca</dt><dd>Gana la menor {room.rules.tranca === 'team' ? 'pareja' : 'mano'}</dd></div>
-            <div><dt><IconDie />Capicúa</dt><dd>{room.rules.capicua ? `+${room.rules.capicua}` : 'No cuenta'}</dd></div>
-            <div><dt><IconRun />Pase corrido</dt><dd>{room.rules.paseCorrido ? `+${room.rules.paseCorrido}` : 'No cuenta'}</dd></div>
-            <div><dt><IconLock />Acceso</dt><dd>{room.visibility === 'public' ? 'Pública' : 'Solo con código'}</dd></div>
-          </dl>
+          <div className={styles.rules}>
+            <dl>
+              <Rule label="Partida a" icon={<IconTrophy />} value={`${room.rules.target} puntos`} />
+              <Rule label="Tranca" icon={<IconScale />} value={`Gana la menor ${room.rules.tranca === 'team' ? 'pareja' : 'mano'}`} />
+              <Rule label="Capicúa" icon={<IconDie />} value={room.rules.capicua ? `+${room.rules.capicua}` : 'No cuenta'} />
+              <Rule label="Pase corrido" icon={<IconRun />} value={room.rules.paseCorrido ? `+${room.rules.paseCorrido}` : 'No cuenta'} />
+              <Rule label="Acceso" icon={<IconLock />} value={room.visibility === 'public' ? 'Pública' : 'Solo con código'} />
+            </dl>
+            {isHost && room.status !== 'playing' && (
+              <button type="button" className={styles.edit} onClick={() => setEdit((e) => ({ open: true, n: e.n + 1 }))}><IconSliders />Editar mesa</button>
+            )}
+          </div>
 
           <div className={styles.cta}>
             {!me ? (watching && !canSit ? (
@@ -248,6 +256,9 @@ export function RoomPage() {
           )}
         </aside>
       </main>
+      {isHost && edit.n > 0 && (
+        <CreateRoomDialog key={edit.n} open={edit.open} room={room} seated={seats.length} onSaved={() => void load()} onClose={() => setEdit((e) => ({ ...e, open: false }))} />
+      )}
       <Dialog open={confirmDisband} onClose={() => setConfirmDisband(false)} title="¿Cerrar la mesa?" dismissible={busy !== 'disband'}>
         <p className={styles.confirmText}>Todos saldrán de la mesa y el código dejará de funcionar.</p>
         <div className={styles.confirmActions}>
@@ -260,4 +271,10 @@ export function RoomPage() {
       </Dialog>
     </div>
   )
+}
+
+/** Lights up when the host changes it, so nobody misses a new rule. */
+function Rule({ label, icon, value }: { label: string; icon: ReactNode; value: string }) {
+  const first = useRef(value)
+  return <div><dt>{icon}{label}</dt><dd key={value} data-changed={value !== first.current || undefined}>{value}</dd></div>
 }

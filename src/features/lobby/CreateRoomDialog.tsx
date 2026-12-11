@@ -8,33 +8,51 @@ import {
 } from '@/shared/ui/icons'
 import { errorMessage } from '@/shared/supabase/errors'
 import type { RoomMode, Rules } from '@/features/game/engine/types'
+import { playersOf } from '@/features/game/engine/rules'
+import { roomService, type Room } from '@/features/rooms/roomService'
 import { lobbyService } from './lobbyService'
 import { Domino } from './DominoArt'
 import styles from './CreateRoomDialog.module.css'
 
-type Bonus = '0' | '25' | '50'
-interface Option<T extends string> { value: T; label: string; detail?: string; icon?: ReactNode }
+interface Option<T extends string> { value: T; label: string; detail?: string; icon?: ReactNode; disabled?: boolean }
 
-const BONUS: Option<Bonus>[] = [{ value: '25', label: '+25' }, { value: '50', label: '+50' }, { value: '0', label: 'No' }]
+const BONUS: Option<string>[] = [{ value: '25', label: '+25' }, { value: '50', label: '+50' }, { value: '0', label: 'No' }]
 
-export function CreateRoomDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+interface Props {
+  open: boolean
+  onClose: () => void
+  /** Edits this room instead of creating one. The fields are read on mount. */
+  room?: Room
+  /** players already at that room's table */
+  seated?: number
+  onSaved?: () => void
+}
+
+export function CreateRoomDialog({ open, onClose, room, seated = 0, onSaved }: Props) {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<RoomMode>('2v2')
-  const [visibility, setVisibility] = useState<'public' | 'private'>('public')
-  const [target, setTarget] = useState<'100' | '150' | '200' | '300'>('200')
-  const [tranca, setTranca] = useState<Rules['tranca']>('individual')
-  const [capicua, setCapicua] = useState<Bonus>('25')
-  const [pase, setPase] = useState<Bonus>('25')
+  const [mode, setMode] = useState<RoomMode>(room?.mode ?? '2v2')
+  const [visibility, setVisibility] = useState<Room['visibility']>(room?.visibility ?? 'public')
+  const [target, setTarget] = useState(String(room?.rules.target ?? 200))
+  const [tranca, setTranca] = useState<Rules['tranca']>(room?.rules.tranca ?? 'individual')
+  const [capicua, setCapicua] = useState(String(room?.rules.capicua ?? 25))
+  const [pase, setPase] = useState(String(room?.rules.paseCorrido ?? 25))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function create() {
+  async function submit() {
     setBusy(true)
     setError(null)
     try {
-      const id = await lobbyService.createRoom(mode, visibility, {
+      const rules: Rules = {
         target: Number(target), tranca: mode === '2v2' ? tranca : 'individual', capicua: Number(capicua), paseCorrido: Number(pase),
-      })
+      }
+      if (room) {
+        await roomService.update(room.id, mode, visibility, rules)
+        setBusy(false)
+        onSaved?.()
+        return onClose()
+      }
+      const id = await lobbyService.createRoom(mode, visibility, rules)
       navigate(`/sala/${id}`, { viewTransition: true })
     } catch (err) {
       setError(errorMessage(err))
@@ -44,14 +62,15 @@ export function CreateRoomDialog({ open, onClose }: { open: boolean; onClose: ()
 
   let i = 0 // stagger index, in visual order
   return (
-    <Dialog open={open} onClose={onClose} className={styles.dialog} title="Crear mesa"
-      subtitle="Configura tu partida y comparte el código con tus amigos." art={<Emblem />}>
+    <Dialog open={open} onClose={onClose} className={styles.dialog} title={room ? 'Editar mesa' : 'Crear mesa'} dismissible={!room || !busy}
+      subtitle={room ? 'Si cambias el modo o las reglas, los demás tendrán que marcar «Estoy listo» otra vez.' : 'Configura tu partida y comparte el código con tus amigos.'} art={room ? undefined : <Emblem />}>
       <div className={styles.form}>
-        <Choices i={i++} kind="card" label="Modo de juego" icon={<IconGamepad />} value={mode} onChange={setMode} options={[
+        <Choices i={i++} kind="card" label="Modo de juego" icon={<IconGamepad />} value={mode} onChange={setMode} options={([
           { value: '2v2', label: '2 vs 2', detail: 'Por parejas', icon: <IconPeople size={26} /> },
           { value: '1v1v1', label: '3 jugadores', detail: 'Cada uno solo', icon: <IconTrio size={26} /> },
           { value: '1v1', label: '1 vs 1', detail: 'Mano a mano', icon: <IconDuel size={26} /> },
-        ]} />
+        ] as Option<RoomMode>[]).map((o) => ({ ...o, disabled: playersOf(o.value) < seated }))} />
+        {seated > 2 && <p className={styles.note}>Hay {seated} jugadores sentados. Los modos apagados son para menos.</p>}
         <Choices i={i++} kind="pill" label="Partida a" icon={<IconTrophy />} value={target} onChange={setTarget} inline options={[
           { value: '100', label: '100' }, { value: '150', label: '150' }, { value: '200', label: '200' }, { value: '300', label: '300' },
         ]} />
@@ -73,7 +92,7 @@ export function CreateRoomDialog({ open, onClose }: { open: boolean; onClose: ()
         ]} />
         {error && <p className={styles.error} role="alert">{error}</p>}
         <div className={styles.footer} style={{ '--i': i } as React.CSSProperties}>
-          <Button size="lg" onClick={() => void create()} loading={busy} className={styles.cta}><IconPlayTri size={20} />Crear mesa</Button>
+          <Button size="lg" onClick={() => void submit()} loading={busy} className={styles.cta}>{room ? 'Guardar cambios' : <><IconPlayTri size={20} />Crear mesa</>}</Button>
         </div>
       </div>
     </Dialog>
@@ -102,8 +121,8 @@ function Choices<T extends string>({ label, icon, info, value, options, onChange
       </legend>
       <div className={styles.options} data-kind={kind}>
         {options.map((o) => (
-          <label key={o.value} className={styles.option} data-kind={kind} data-checked={o.value === value || undefined}>
-            <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} className="visually-hidden" />
+          <label key={o.value} className={styles.option} data-kind={kind} data-checked={o.value === value || undefined} data-disabled={o.disabled || undefined}>
+            <input type="radio" name={name} value={o.value} checked={o.value === value} disabled={o.disabled} onChange={() => onChange(o.value)} className="visually-hidden" />
             {o.icon && <span className={styles.optIcon}>{o.icon}</span>}
             <span className={styles.optText}>
               <span className={styles.optLabel}>{o.label}</span>

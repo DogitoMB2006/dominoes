@@ -29,7 +29,7 @@
 .status { font-size: var(--text-xs); color: var(--text-3); min-width: 9ch; transition: color var(--dur-2); }
 .seat[data-turn] .status { color: var(--turn); }
 
-.fan { display: var(--opponent-fan-display, flex); gap: 3px; }
+.fan { display: flex; gap: 3px; }
 .seat[data-pos='1'] .fan, .seat[data-pos='3'] .fan { flex-direction: column; }
 .back {
   width: 14px;
@@ -47,12 +47,28 @@
   .seat[data-pos], .seat[data-pos] .who {
     min-width: 0;
     gap: var(--s-2);
-    flex-direction: var(--seat-avatar-direction, row);
+    flex-direction: row;
+    text-align: start;
   }
   .seat[data-pos] .fan { flex-direction: row; }
   .seat[data-pos] .back { width: 9px; height: 18px; }
   .avatarWrap { flex: none; }
   .turnRing { inset: -4px; }
+}
+/* upright phone: the tiles go under the name, so two or three rivals share one row */
+@media (max-width: 720px) and (min-height: 521px) {
+  .seat[data-pos]:not([data-pos='0']) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px var(--seat-gap, var(--s-2));
+    max-width: 100%;
+  }
+  .seat[data-pos]:not([data-pos='0']) .who { display: contents; }
+  .seat:not([data-pos='0']) .avatarWrap { grid-row: span 2; }
+  .seat:not([data-pos='0']) .meta { line-height: 1.25; }
+  .seat:not([data-pos='0']) .status { min-width: min(9ch, 100%); white-space: nowrap; }
+  .seat[data-pos] .fan { gap: 2px; min-height: 12px; }
+  .seat[data-pos] .back { width: 7px; height: 12px; border-radius: 2px; }
 }
 
 .pass, .float {

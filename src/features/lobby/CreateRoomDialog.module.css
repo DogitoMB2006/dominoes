@@ -89,7 +89,8 @@ dialog[open] :is(.group, .split, .footer) { animation: rise var(--dur-3) var(--e
   transition: border-color var(--dur-2) ease, background-color var(--dur-2) ease, color var(--dur-2) ease,
     box-shadow var(--dur-2) ease, transform var(--dur-1) var(--ease-out);
 }
-.option:active { transform: scale(0.97); }
+.option:not([data-disabled]):active { transform: scale(0.97); }
+.option[data-disabled] { opacity: 0.4; cursor: not-allowed; }
 .option:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
 .option[data-checked] {
   border-color: var(--select-line);
@@ -111,13 +112,14 @@ dialog[open] :is(.group, .split, .footer) { animation: rise var(--dur-3) var(--e
 .option[data-kind='pill'] { border-radius: var(--r-pill); min-height: 46px; padding-inline: var(--s-3); }
 .option[data-kind='pill'] .optLabel { font-size: var(--text-md); font-variant-numeric: tabular-nums; }
 
+.note { font-size: var(--text-sm); color: var(--text-2); }
 .error { color: var(--danger); font-size: var(--text-sm); }
 .footer { padding-top: var(--s-2); display: flex; justify-content: center; }
 .cta { width: min(100%, 440px); }
 
 @media (hover: hover) and (pointer: fine) {
-  .option:not([data-checked]):hover { border-color: var(--ink-500); color: var(--text-1); background: oklch(0.2 0.015 52 / 0.8); }
-  .option:not([data-checked]):hover .optIcon { color: var(--text-2); }
+  .option:not([data-checked], [data-disabled]):hover { border-color: var(--ink-500); color: var(--text-1); background: oklch(0.2 0.015 52 / 0.8); }
+  .option:not([data-checked], [data-disabled]):hover .optIcon { color: var(--text-2); }
   .info:hover { color: var(--text-1); background: oklch(1 0 0 / 0.06); }
 }
 

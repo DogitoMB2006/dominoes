@@ -12,6 +12,8 @@ const messages: Record<string, string> = {
   not_a_player: 'La partida se cerró o no tienes acceso.',
   only_host: 'Solo el anfitrión puede empezar.',
   skin_not_owned: 'Esa skin no es tuya.',
+  only_host_edit: 'Solo el anfitrión puede editar la mesa.',
+  too_many_players: 'Hay más jugadores sentados de los que caben en ese modo.',
   only_host_disband: 'Solo el anfitrión puede cerrar la mesa.',
   room_not_full: 'Faltan jugadores.',
   players_not_ready: 'Todos tienen que estar listos.',

@@ -55,10 +55,7 @@
 @keyframes fade { from { opacity: 0; } }
 
 @media (max-width: 720px), (max-height: 520px) {
-  .hand { flex-wrap: wrap; }
-  .tile { flex: 0 0 var(--hand-tile-w); }
-}
-
-@media (max-width: 350px) {
-  .hand { width: min(100%, calc(4 * var(--hand-tile-w) + 3 * var(--hand-gap))); justify-self: center; }
+  .tile { flex-shrink: 0; }
+  /* the gap is 4px here: two playable neighbours would overlap their rings */
+  .tile[data-playable]::after { inset: -2px; }
 }

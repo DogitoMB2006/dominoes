@@ -47,6 +47,8 @@ export const roomService = {
 
   takeSeat: (roomId: string, seat: number) => rpc('take_seat', { p_room: roomId, p_seat: seat }),
   setReady: (roomId: string, ready: boolean) => rpc('set_ready', { p_room: roomId, p_ready: ready }),
+  update: (roomId: string, mode: RoomMode, visibility: Room['visibility'], rules: Rules) =>
+    rpc('update_room', { p_room: roomId, p_mode: mode, p_visibility: visibility, p_rules: rules }),
   leave: (roomId: string) => rpc('leave_room', { p_room: roomId }),
   disband: (roomId: string) => rpc('disband_room', { p_room: roomId }),
   async start(roomId: string) {
