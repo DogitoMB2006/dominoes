@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useGameStore } from '../stores/gameStore'
 import { useViewStore } from '../stores/viewStore'
 import { playTile } from '../services/gameSession'
@@ -6,7 +6,9 @@ import { cosmeticsFrom, DEFAULT_COSMETICS } from '@/features/cosmetics/registry'
 import { ensureTileSkins } from '@/features/cosmetics/skinStore'
 import type { PlayerCosmetics } from '@/features/cosmetics/types'
 import type { Placement } from '../engine/types'
-import { halfWidthFor, layoutChain } from './layoutChain'
+import { glide } from '../animations/placement'
+import { motionReduced } from '@/shared/prefs/prefsStore'
+import { holdRow, layoutChain, type Row } from './layoutChain'
 import { BoardTile } from './BoardTile'
 import { useElementSize } from '../hooks/useElementSize'
 import styles from './Board.module.css'
@@ -14,6 +16,30 @@ import styles from './Board.module.css'
 const EMPTY: Placement[] = []
 const MAX_UNIT = 40
 const PAD = 1.2
+
+interface View { unit: number; cx: number; cy: number; half: number; count: number }
+
+/**
+ * Eases the whole chain from its previous framing to the new one, as a single layer.
+ * Render it before the tiles: a flying tile measures its target with the glide already applied.
+ */
+function Camera({ target, ready, unit, cx, cy, half, count }: View & { target: RefObject<HTMLDivElement | null>; ready: boolean }) {
+  const prev = useRef<View | null>(null)
+  useLayoutEffect(() => {
+    if (!ready) return
+    const old = prev.current
+    prev.current = { unit, cx, cy, half, count }
+    const el = target.current
+    if (!el || !old || (old.unit === unit && old.cx === cx && old.cy === cy)) return
+    // a new hand or a re-wrapped chain has no shared framing to ease from
+    const related = old.count > 0 && count >= old.count && old.half === half
+    const now = new DOMMatrix(getComputedStyle(el).transform)
+    el.getAnimations().forEach((a) => a.cancel())
+    if (!related || motionReduced()) return
+    glide(el, now.e + now.a * (cx - old.cx) * old.unit, now.f + now.a * (cy - old.cy) * old.unit, (now.a * old.unit) / unit)
+  }, [target, ready, unit, cx, cy, half, count])
+  return null
+}
 
 export function Board() {
   const board = useGameStore((s) => s.snap?.board ?? EMPTY)
@@ -23,7 +49,11 @@ export function Board() {
   const endChoice = useViewStore((s) => s.endChoice)
   const [ref, size] = useElementSize<HTMLDivElement>()
 
-  const layout = useMemo(() => layoutChain(board, halfWidthFor(size.width, size.height, MAX_UNIT, PAD)), [board, size.width, size.height])
+  const origin = useRef<HTMLDivElement>(null)
+  const row = useRef<Row | null>(null)
+  row.current = holdRow(row.current, board.length > 0, size.width, size.height, MAX_UNIT, PAD)
+  const { half } = row.current
+  const layout = useMemo(() => layoutChain(board, half), [board, half])
   const cosmetics = useMemo(() => {
     const map: Record<number, PlayerCosmetics> = {}
     seats?.forEach((s) => { map[s.seat] = cosmeticsFrom(s.equipped) })
@@ -57,7 +87,8 @@ export function Board() {
 
   return (
     <div ref={ref} className={styles.board} data-mood={mood}>
-      <div className={styles.origin}>
+      <div ref={origin} className={styles.origin}>
+        <Camera target={origin} ready={size.width > 0} unit={unit} cx={cx} cy={cy} half={half} count={board.length} />
         {layout.tiles.map((laid) => (
           <BoardTile
             key={laid.p.t}

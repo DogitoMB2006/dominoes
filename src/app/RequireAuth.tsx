@@ -7,6 +7,6 @@ export function RequireAuth() {
   const signedIn = useSessionStore((s) => !!s.session)
   const location = useLocation()
   if (!ready) return <Splash />
-  if (!signedIn) return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
+  if (!signedIn) return <Navigate to="/entrar" replace state={{ from: location.pathname + location.search }} />
   return <Outlet />
 }

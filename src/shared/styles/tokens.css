@@ -21,22 +21,28 @@
   --accent-fill: oklch(0.9 0.028 82);
   --accent-fill-hover: oklch(0.94 0.024 82);
   --accent-ink: oklch(0.2 0.02 50);
+  /* Main action on the room's table: green like the felt */
+  --play-fill: oklch(0.42 0.085 158);
+  --play-fill-hover: oklch(0.47 0.09 158);
   --select-line: oklch(0.9 0.028 82 / 0.5);
   --select-fill: oklch(0.9 0.028 82 / 0.07);
   --brass-dim: oklch(0.55 0.08 75);
   --danger: oklch(0.7 0.16 28);
   --ok: oklch(0.78 0.13 150);
 
-  /* Sides: 0 = latón, 1 = cobre azulado, 2 = malva (third player in 1v1v1) */
-  --team-0: oklch(0.8 0.12 80);
-  --team-1: oklch(0.76 0.09 230);
-  --team-2: oklch(0.76 0.1 330);
+  /* Sides: 0 = hueso, 1 = barro, 2 = pizarra (third player in 1v1v1). Lightness differs too, so they read without hue. */
+  --team-0: oklch(0.89 0.035 84);
+  --team-1: oklch(0.67 0.09 42);
+  --team-2: oklch(0.73 0.035 235);
 
   /* Table theme (overridden by cosmetics/themes) */
-  --felt: oklch(0.36 0.07 160);
-  --felt-deep: oklch(0.24 0.05 165);
-  --felt-line: oklch(0.45 0.06 160 / 0.35);
-  --rail: oklch(0.2 0.02 50);
+  --felt: oklch(0.42 0.075 156);
+  --felt-deep: oklch(0.235 0.045 160);
+  /* Labels printed on the photographed felt */
+  --felt-shade: oklch(0.25 0.04 160 / 0.82);
+  --felt-line: oklch(0.62 0.05 156 / 0.4);
+  --rail: oklch(0.35 0.07 44);
+  --turn: oklch(0.87 0.075 165);
 
   /* Tile skin (overridden per tile by cosmetics/tile-skins) */
   --tile-face: oklch(0.94 0.025 85);

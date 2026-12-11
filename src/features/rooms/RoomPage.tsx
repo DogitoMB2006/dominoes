@@ -1,16 +1,29 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { AppHeader } from '@/app/AppHeader'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { toast } from '@/shared/ui/toast'
 import { errorMessage } from '@/shared/supabase/errors'
+import { motionReduced } from '@/shared/prefs/prefsStore'
 import { useUserId } from '@/features/auth/sessionStore'
 import { lobbyService } from '@/features/lobby/lobbyService'
-import { roomService, type Room, type RoomSeat } from './roomService'
+import { IconDie, IconDuel, IconLink, IconLock, IconLogout, IconPairs, IconPlayTri, IconRun, IconScale, IconTrash, IconTrio, IconTrophy } from '@/shared/ui/icons'
+import { roomService, type Room, type RoomSeat, type Spectator } from './roomService'
 import { SeatSpot } from './SeatSpot'
 import { playersOf } from '@/features/game/engine/rules'
+import salon from './salon.webp'
 import styles from './RoomPage.module.css'
+
+const MODE = {
+  '2v2': { title: 'Mesa por parejas', detail: '2 vs 2', Icon: IconPairs },
+  '1v1v1': { title: 'Mesa de tres', detail: 'Cada uno por su cuenta', Icon: IconTrio },
+  '1v1': { title: 'Mano a mano', detail: '1 vs 1', Icon: IconDuel },
+} as const
+
+/** matches the table-lift animation */
+const LIFT_MS = 1150
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 export function RoomPage() {
   const { roomId = '' } = useParams()
@@ -18,42 +31,78 @@ export function RoomPage() {
   const navigate = useNavigate()
   const [room, setRoom] = useState<Room | null | undefined>(undefined)
   const [seats, setSeats] = useState<RoomSeat[]>([])
+  const [spectators, setSpectators] = useState<Spectator[]>([])
   const [busy, setBusy] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null)
+  const [lit, setLit] = useState(false)
   const [confirmDisband, setConfirmDisband] = useState(false)
+  const [lifting, setLifting] = useState(false)
+  // the server broadcast and our own reload can both announce the same start
+  const starting = useRef(false)
+  const mounted = useRef(false)
+  // false until this room was seen without a match running: arriving mid-match goes straight to the table
+  const waited = useRef(false)
   const me = seats.find((s) => s.user_id === userId)
-  const isSeated = room?.id === roomId && !!me
+  const watching = spectators.some((s) => s.user_id === userId)
+  const isInside = room?.id === roomId && (!!me || watching)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+
+  /** Everyone at the table sees it rise out of the room and become the game board. */
+  const enterMatch = useCallback(async (gameId: string) => {
+    if (starting.current) return
+    starting.current = true
+    const lift = !motionReduced()
+    setLifting(lift)
+    const ready = Promise.all([
+      import('@/features/game/GamePage'),
+      import('@/features/game/services/gameSession').then((m) => m.warmSession(gameId)),
+    ]).catch(() => {})
+    // a slow network holds the table in the air a little longer, never forever
+    await Promise.all([lift && wait(LIFT_MS), Promise.race([ready, wait(3000)])])
+    if (!mounted.current) return
+    if (lift) {
+      document.documentElement.setAttribute('data-lift', '')
+      setTimeout(() => document.documentElement.removeAttribute('data-lift'), 2000)
+    }
+    navigate(`/partida/${gameId}`, { viewTransition: true })
+  }, [navigate])
 
   const load = useCallback(async () => {
     try {
       const data = await roomService.load(roomId)
       setRoom(data.room)
       setSeats(data.seats)
-      const seated = data.seats.some((s) => s.user_id === userId)
-      if (data.room?.status === 'playing' && data.room.current_game_id && seated) {
-        navigate(`/partida/${data.room.current_game_id}`, { replace: true })
-      }
+      setSpectators(data.spectators)
+      const inside = [...data.seats, ...data.spectators].some((s) => s.user_id === userId)
+      if (data.room?.status === 'playing' && data.room.current_game_id && inside) {
+        if (waited.current) void enterMatch(data.room.current_game_id)
+        else navigate(`/partida/${data.room.current_game_id}`, { replace: true })
+      } else if (data.room) waited.current = true
     } catch (err) {
       toast(errorMessage(err), 'error')
     }
-  }, [roomId, userId, navigate])
+  }, [roomId, userId, navigate, enterMatch])
 
   useEffect(() => {
     void load()
   }, [load])
 
   useEffect(() => {
-    if (!isSeated) return
+    if (!isInside) return
     return roomService.subscribe(
       roomId,
       (e) => {
-        if (e.type === 'started') navigate(`/partida/${e.gameId}`, { viewTransition: true })
+        if (e.type === 'started') void enterMatch(e.gameId)
         else if (e.type === 'closed') navigate('/', { replace: true, viewTransition: true })
         else void load()
       },
       () => void load(),
     )
-  }, [isSeated, roomId, load, navigate])
+  }, [isInside, roomId, load, navigate, enterMatch])
 
   async function act(key: string, fn: () => Promise<unknown>) {
     setBusy(key)
@@ -83,90 +132,120 @@ export function RoomPage() {
   const capacity = playersOf(room.mode)
   const isHost = room.host_id === userId
   const full = seats.length === capacity
+  const canSit = !full && room.status === 'waiting'
   const othersReady = seats.every((s) => s.ready || s.user_id === room.host_id)
   const canStart = isHost && full && othersReady && room.status !== 'playing'
   const waitingOn = !full ? `Faltan ${capacity - seats.length}` : !othersReady ? 'Esperando a que todos estén listos' : null
 
-  async function copyCode() {
-    await navigator.clipboard.writeText(room!.code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+  const { title, detail, Icon } = MODE[room.mode]
+
+  async function copy(what: 'code' | 'link', text: string) {
+    await navigator.clipboard.writeText(text)
+    setCopied(what)
+    setTimeout(() => setCopied(null), 1500)
+  }
+
+  async function invite() {
+    const url = `${location.origin}/?mesa=${room!.code}`
+    if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return copy('link', url)
+    // closing the share sheet rejects; nothing to report
+    await navigator.share({ title: 'Capicúa', text: `Únete a mi mesa ${room!.code}`, url }).catch(() => {})
   }
 
   return (
-    <div className={styles.shell}>
-      <AppHeader>
-        <button type="button" className={styles.codeChip} onClick={() => void copyCode()} aria-label={`Copiar código ${room.code}`}>
-          <span className={styles.codeLabel} aria-live="polite">{copied ? 'Copiado' : 'Código'}</span>
-          <span className={styles.code}>{room.code}</span>
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden><rect x="6.5" y="6.5" width="9" height="9" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M4.5 12.5v-7a1 1 0 0 1 1-1h7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-        </button>
-      </AppHeader>
+    <div className={styles.shell} data-lifting={lifting || undefined} inert={lifting}>
+      <AppHeader />
 
       <main className={styles.main}>
-        <section className={styles.stage} aria-label="Asientos">
-          <div className={styles.table} data-mode={room.mode}>
-            {room.mode === '2v2' && (
-              <>
-                <span className={styles.teamTag} data-team="0">Pareja A</span>
-                <span className={styles.teamTag} data-team="1">Pareja B</span>
-              </>
-            )}
-            {Array.from({ length: capacity }, (_, seat) => {
-              const occupant = seats.find((s) => s.seat === seat)
-              return (
-                <SeatSpot
-                  key={seat}
-                  seat={seat}
-                  mode={room.mode}
-                  occupant={occupant}
-                  isMe={occupant?.user_id === userId}
-                  isHost={occupant?.user_id === room.host_id}
-                  canTake={!!me && !occupant && room.status !== 'playing'}
-                  busy={busy === `seat-${seat}`}
-                  onTake={() => void act(`seat-${seat}`, () => roomService.takeSeat(room.id, seat))}
-                />
-              )
-            })}
-          </div>
-          {room.mode === '2v2' && <p className={styles.hint}>Toca un asiento libre para cambiarte de pareja. Los compañeros se sientan de frente.</p>}
+        <section className={styles.scene} aria-label="Asientos" data-lit={lit || undefined}>
+          <img className={styles.salon} src={salon} alt="" width={1672} height={941} fetchPriority="high"
+            ref={(img) => { if (img?.complete) setLit(true) }} onLoad={() => setLit(true)} />
+          {lifting && (<>
+            <span className={styles.tableShadow} aria-hidden />
+            <span className={styles.tabletop} style={{ backgroundImage: `url(${salon})` }} aria-hidden />
+          </>)}
+          {room.mode === '2v2' && (
+            <div className={styles.teams}>
+              {['Pareja A', 'Pareja B'].map((name, team) => {
+                const taken = seats.filter((s) => s.seat % 2 === team).length
+                // keyed by head count so the tag answers each time someone joins that pair
+                return <span key={`${team}-${taken}`} className={styles.teamTag} data-team={team} data-taken={taken || undefined}>{name}</span>
+              })}
+            </div>
+          )}
+          {Array.from({ length: capacity }, (_, seat) => {
+            const occupant = seats.find((s) => s.seat === seat)
+            return (
+              <SeatSpot
+                key={seat}
+                seat={seat}
+                mode={room.mode}
+                occupant={occupant}
+                isMe={occupant?.user_id === userId}
+                isHost={occupant?.user_id === room.host_id}
+                canTake={!!me && !occupant && room.status === 'waiting'}
+                busy={busy === `seat-${seat}`}
+                onTake={() => void act(`seat-${seat}`, () => roomService.takeSeat(room.id, seat))}
+              />
+            )
+          })}
         </section>
 
-        <aside className={styles.side}>
-          <h1 className={styles.title}>{room.mode === '2v2' ? 'Mesa por parejas' : room.mode === '1v1v1' ? 'Mesa de tres' : 'Mano a mano'}</h1>
+        <aside className={styles.panel}>
+          <header className={styles.head}>
+            <span className={styles.modeIcon}><Icon size={26} /></span>
+            <div>
+              <h1 className={styles.title}>{title}</h1>
+              <p className={styles.sub}>{detail}</p>
+            </div>
+            <button type="button" className={styles.codeChip} onClick={() => void copy('code', room.code)} aria-label={`Copiar código ${room.code}`}>
+              <span className={styles.codeLabel} aria-live="polite">{copied === 'code' ? 'Copiado' : 'Código'}</span>
+              <span className={styles.code}>{room.code}</span>
+            </button>
+          </header>
+
           <dl className={styles.rules}>
-            <div><dt>Partida a</dt><dd>{room.rules.target} puntos</dd></div>
-            <div><dt>Tranca</dt><dd>Gana la menor {room.rules.tranca === 'team' ? 'pareja' : 'mano'}</dd></div>
-            <div><dt>Capicúa</dt><dd>{room.rules.capicua ? `+${room.rules.capicua}` : 'No cuenta'}</dd></div>
-            <div><dt>Pase corrido</dt><dd>{room.rules.paseCorrido ? `+${room.rules.paseCorrido}` : 'No cuenta'}</dd></div>
-            <div><dt>Acceso</dt><dd>{room.visibility === 'public' ? 'Abierta en el lobby' : 'Solo con código'}</dd></div>
+            <div><dt><IconTrophy />Partida a</dt><dd>{room.rules.target} puntos</dd></div>
+            <div><dt><IconScale />Tranca</dt><dd>Gana la menor {room.rules.tranca === 'team' ? 'pareja' : 'mano'}</dd></div>
+            <div><dt><IconDie />Capicúa</dt><dd>{room.rules.capicua ? `+${room.rules.capicua}` : 'No cuenta'}</dd></div>
+            <div><dt><IconRun />Pase corrido</dt><dd>{room.rules.paseCorrido ? `+${room.rules.paseCorrido}` : 'No cuenta'}</dd></div>
+            <div><dt><IconLock />Acceso</dt><dd>{room.visibility === 'public' ? 'Pública' : 'Solo con código'}</dd></div>
           </dl>
 
           <div className={styles.cta}>
-            {!me ? (
-              <Button size="lg" loading={busy === 'join'} onClick={() => void act('join', () => lobbyService.joinRoom(room.code))}>Sentarme en esta mesa</Button>
-            ) : isHost ? (
-              <Button size="lg" disabled={!canStart} loading={busy === 'start'} onClick={() => void act('start', () => roomService.start(room.id))}>
-                {room.status === 'finished' ? 'Revancha' : 'Empezar partida'}
+            {!me ? (watching && !canSit ? (
+              <p className={styles.waiting} aria-live="polite">Estás de espectador. Podrás sentarte cuando alguien salga de la mesa.</p>
+            ) : (
+              <Button size="lg" className={styles.play} loading={busy === 'join'} onClick={() => void act('join', () => lobbyService.joinRoom(room.code))}>{canSit ? 'Sentarme en esta mesa' : 'Espectear'}</Button>
+            )) : isHost ? (
+              <Button size="lg" className={styles.play} disabled={!canStart} loading={busy === 'start'} onClick={() => void act('start', () => roomService.start(room.id))}>
+                <IconPlayTri />{room.status === 'finished' ? 'Revancha' : 'Empezar partida'}
               </Button>
             ) : (
-              <Button size="lg" variant={me.ready ? 'quiet' : 'primary'} loading={busy === 'ready'} onClick={() => void act('ready', () => roomService.setReady(room.id, !me.ready))}>
+              <Button size="lg" className={me.ready ? undefined : styles.play} variant={me.ready ? 'quiet' : 'primary'} loading={busy === 'ready'} onClick={() => void act('ready', () => roomService.setReady(room.id, !me.ready))}>
                 {me.ready ? 'Ya no estoy listo' : 'Estoy listo'}
               </Button>
             )}
             {waitingOn && <p className={styles.waiting} aria-live="polite">{waitingOn}</p>}
             {isHost && !waitingOn && <p className={styles.waiting}>Todo listo. Reparte cuando quieras.</p>}
-            {me && (
-              <Button variant="ghost" loading={busy === 'leave'} onClick={() => void act('leave', async () => { await roomService.leave(room.id); navigate('/', { viewTransition: true }) })}>
-                Salir de la mesa
-              </Button>
-            )}
-            {isHost && room.status !== 'playing' && (
-              <Button variant="ghost" className={styles.danger} onClick={() => setConfirmDisband(true)}>
-                Cerrar mesa
-              </Button>
-            )}
+            <Button variant="quiet" onClick={() => void invite()}><IconLink /><span aria-live="polite">{copied === 'link' ? 'Enlace copiado' : 'Invitar por enlace'}</span></Button>
           </div>
+
+          {room.mode === '2v2' && me && !full && room.status === 'waiting' && <p className={styles.hint}>Toca un asiento libre para cambiarte de pareja.</p>}
+          {spectators.length > 0 && <p className={styles.hint}>Espectadores: {spectators.map((s) => s.profile?.username ?? 'Jugador').join(', ')}</p>}
+
+          {(me || watching) && (
+            <footer className={styles.foot}>
+              <Button variant="ghost" loading={busy === 'leave'} onClick={() => void act('leave', async () => { await roomService.leave(room.id); navigate('/', { viewTransition: true }) })}>
+                <IconLogout />{me ? 'Salir de la mesa' : 'Dejar de espectear'}
+              </Button>
+              {isHost && room.status !== 'playing' && (
+                <Button variant="ghost" className={styles.danger} onClick={() => setConfirmDisband(true)}>
+                  <IconTrash />Cerrar mesa
+                </Button>
+              )}
+            </footer>
+          )}
         </aside>
       </main>
       <Dialog open={confirmDisband} onClose={() => setConfirmDisband(false)} title="¿Cerrar la mesa?" dismissible={busy !== 'disband'}>

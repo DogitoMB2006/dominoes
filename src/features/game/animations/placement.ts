@@ -28,23 +28,29 @@ export function flyIn({ el, from, rotation, unit, anim, onLand }: FlyArgs) {
     return
   }
   const to = el.getBoundingClientRect()
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2)
-  const dy = from.top + from.height / 2 - (to.top + to.height / 2)
+  // the chain may be gliding to a new zoom: work in its own scale
+  const zoom = to.width / el.offsetWidth || 1
+  const dx = (from.left + from.width / 2 - (to.left + to.width / 2)) / zoom
+  const dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / zoom
   // start upright like a tile held in hand
   const startRot = rotation % 180 === 0 ? -90 : 0
-  const startScale = Math.max(0.6, Math.min(1.8, Math.max(from.width, from.height) / Math.max(to.width, to.height, 1)))
+  const startScale = Math.max(0.6, Math.min(1.8, Math.max(from.width, from.height) / Math.max(el.offsetWidth, el.offsetHeight, 1)))
   const lift = anim.arc * unit
   const spin = anim.spin * 360
 
   const flight = el.animate(
     [
-      { transform: `translate(${dx}px, ${dy}px) rotate(${startRot - spin}deg) scale(${startScale})`, offset: 0 },
-      { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - lift}px) rotate(${startRot * 0.35}deg) scale(1.14)`, offset: 0.5 },
-      { transform: `translate(0, 0) rotate(0deg) scale(${1 - anim.landBounce})`, offset: 0.84 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${startRot - spin}deg) scale(${startScale})`, offset: 0, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+      { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - lift}px) rotate(${startRot * 0.35}deg) scale(1.14)`, offset: 0.5, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' },
+      { transform: `translate(0, 0) rotate(0deg) scale(${1 - anim.landBounce})`, offset: 0.84, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
       { transform: 'none', offset: 1 },
     ],
-    { duration: anim.durationMs, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' },
+    { duration: anim.durationMs },
   )
+  // over its neighbours until it lands
+  const slot = el.parentElement!
+  slot.style.zIndex = '1'
+  setTimeout(() => { slot.style.zIndex = '' }, anim.durationMs)
   setTimeout(onLand, anim.durationMs * 0.84)
   settle(flight, anim.durationMs)
 }
@@ -71,6 +77,12 @@ export function flipIn(el: HTMLElement, back: HTMLElement, durationMs: number) {
   // the back hides at the edge-on moment; it stays hidden until the tile drops it
   back.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.6 }, { opacity: 0 }], { duration: d, fill: 'forwards' })
   settle(flip, d)
+}
+
+/** Eases `el` from an offset and zoom back to its resting place. */
+export function glide(el: HTMLElement, x: number, y: number, scale: number) {
+  const ms = 420
+  settle(el.animate([{ transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' }), ms)
 }
 
 /** Firefox can leave a throttled (unfocused/occluded window) animation frozen mid-way; drop it once it should be done. */

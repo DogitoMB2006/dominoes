@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { AppHeader } from '@/app/AppHeader'
+import { Splash } from '@/app/Splash'
 import { Button } from '@/shared/ui/Button'
 import { errorMessage } from '@/shared/supabase/errors'
 import { toast } from '@/shared/ui/toast'
@@ -30,11 +31,12 @@ export function LobbyPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState<string | null>(null)
-  const [active, setActive] = useState<{ room_id: string; rooms: { code: string } } | null>(null)
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null)
   const [mode, setMode] = useState<RoomMode | null>(null)
   const [spin, setSpin] = useState(0)
   const [filtering, setFiltering] = useState(false)
   const lastReq = useRef(0)
+  const checkingSeat = checkedUserId !== userId
 
   const refresh = useCallback(async () => {
     const req = ++lastReq.current
@@ -53,15 +55,27 @@ export function LobbyPage() {
   }, [mode])
 
   useEffect(() => {
+    if (checkingSeat) return
     void refresh()
     // poll only while the tab is visible; no platform-wide realtime subscription
     const id = setInterval(() => document.visibilityState === 'visible' && void refresh(), REFRESH_MS)
     return () => clearInterval(id)
-  }, [refresh])
+  }, [checkingSeat, refresh])
 
   useEffect(() => {
-    if (userId) void lobbyService.myActiveRoom(userId).then(setActive)
-  }, [userId])
+    if (!userId) return
+    let cancelled = false
+    void lobbyService.myActiveRoom(userId).then((roomId) => {
+      if (cancelled) return
+      if (roomId) navigate(`/sala/${roomId}`, { replace: true })
+      else setCheckedUserId(userId)
+    }).catch((err) => {
+      if (cancelled) return
+      toast(errorMessage(err), 'error')
+      setCheckedUserId(userId)
+    })
+    return () => { cancelled = true }
+  }, [userId, navigate])
 
   async function loadMore() {
     const last = rooms?.at(-1)
@@ -76,7 +90,7 @@ export function LobbyPage() {
     }
   }
 
-  async function join(code: string, busyKey = code) {
+  const join = useCallback(async (code: string, busyKey = code) => {
     setJoining(busyKey)
     try {
       const id = await lobbyService.joinRoom(code)
@@ -85,7 +99,15 @@ export function LobbyPage() {
       toast(errorMessage(err), 'error')
       setJoining(null)
     }
-  }
+  }, [navigate])
+
+  const [params, setParams] = useSearchParams()
+  const invite = params.get('mesa')
+  useEffect(() => {
+    if (checkingSeat || !invite) return
+    setParams({}, { replace: true })
+    void join(invite)
+  }, [checkingSeat, invite, join, setParams])
 
   function pickMode(next: RoomMode | null) {
     if (next === mode) return
@@ -100,6 +122,8 @@ export function LobbyPage() {
     else toast('El código tiene 5 caracteres.', 'error')
   }
 
+  if (checkingSeat) return <Splash />
+
   return (
     <div className={styles.shell}>
       <AppHeader />
@@ -107,7 +131,7 @@ export function LobbyPage() {
         <section className={styles.top}>
           <div>
             <h1 className={styles.heading}>Mesas abiertas</h1>
-            <p className={styles.sub}>Siéntate en una mesa o abre la tuya y comparte el código.</p>
+            <p className={styles.sub}>Siéntate en una mesa, mira una en juego o abre la tuya y comparte el código.</p>
           </div>
           <div className={styles.actions}>
             <form className={styles.codeForm} onSubmit={joinByCode}>
@@ -121,14 +145,6 @@ export function LobbyPage() {
             <Button onClick={() => setCreating(true)} className={styles.create}><IconPlus size={18} />Crear mesa</Button>
           </div>
         </section>
-
-        {active && (
-          <Link to={`/sala/${active.room_id}`} className={styles.activeBanner} viewTransition>
-            <span className={styles.liveDot} aria-hidden />
-            Sigues sentado en la mesa <strong>{active.rooms.code}</strong>
-            <span className={styles.bannerCta}>Volver</span>
-          </Link>
-        )}
 
         <section aria-labelledby="rooms-heading" className={styles.listWrap}>
           <div className={styles.listHead}>

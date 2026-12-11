@@ -82,7 +82,8 @@ export interface GameSnapshot {
   scores: number[]
   winnerTeam: number | null
   lastHand: HandResult | null
-  mySeat: Seat
+  /** null while spectating */
+  mySeat: Seat | null
   myTiles: TileCode[]
   room: { id: string; code: string; mode: RoomMode; themeId: string; hostId: string }
   seats: SeatInfo[]

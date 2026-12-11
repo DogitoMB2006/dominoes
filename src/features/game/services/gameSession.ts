@@ -89,8 +89,17 @@ function handleDelta(gameId: string, d: GameDelta) {
   if (play && play.seat === snap?.mySeat) useViewStore.setState({ inFlight: null })
 }
 
+let warm: { snap: GameSnapshot; at: number } | null = null
+
+/** Fetches the first snapshot while the room is still on screen, so the table opens already dealt. */
+export async function warmSession(gameId: string) {
+  // a failure is not reported here: startSession asks again and handles it
+  warm = await gameTransport.snapshot(gameId).then((snap) => ({ snap, at: Date.now() }), () => null)
+}
+
 export function startSession(gameId: string) {
   current = gameId
+  if (warm?.snap.id === gameId && Date.now() - warm.at < 5_000) adoptSnapshot(warm.snap)
   void resync(gameId)
   const unsubscribe = gameTransport.subscribe(gameId, {
     onDelta: (d) => handleDelta(gameId, d),
@@ -128,9 +137,9 @@ export async function forfeitMatch(gameId: string) {
   }
 }
 
-export async function leaveForfeitedMatch(gameId: string) {
+export async function stopWatching(roomId: string) {
   try {
-    await gameTransport.leaveForfeitedMatch(gameId)
+    await gameTransport.stopWatching(roomId)
     return true
   } catch (err) {
     toast(errorMessage(err), 'error')

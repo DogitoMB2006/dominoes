@@ -49,10 +49,15 @@
 }
 
 .table {
+  /* fixed: sized by its text, a side seat changed the felt's width on every turn */
+  --side-w: 104px;
   position: relative;
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--side-w);
   grid-template-rows: auto 1fr;
   grid-template-areas:
     '. north .'
@@ -66,40 +71,76 @@
 .seatSlot[data-pos='3'] { grid-area: west; }
 
 .felt {
-  --rail-w: clamp(6px, 1.2vw, 12px);
+  --rail-w: clamp(12px, 1.7vw, 24px);
+  --felt-r: clamp(20px, 5vw, 64px);
+  --rail-r: calc(var(--felt-r) + var(--rail-w));
   grid-area: felt;
   position: relative;
   min-height: 0;
-  /* the rail is a shadow and takes no layout room: reserve it so seats never sit on it */
-  margin: calc(var(--rail-w) + 1px);
-  border-radius: clamp(24px, 6vw, 72px);
+  /* the rail is the border: cloth clipped to the padding box, wood to the border box.
+     Long rails across, short ones standing between them, like a joiner would cut it. */
+  border: var(--rail-w) solid transparent;
+  border-radius: var(--rail-r);
   background:
-    radial-gradient(85% 75% at 50% 40%, var(--felt), var(--felt-deep) 90%);
+    url('../cosmetics/themes/textures/felt.webp') 0 0 / 192px padding-box,
+    radial-gradient(75% 85% at 50% 42%, var(--felt), var(--felt-deep)) padding-box,
+    url('../cosmetics/themes/textures/rail-h.webp') 50% 0 / 640px var(--rail-r) repeat-x border-box,
+    linear-gradient(var(--rail) 0 0) 0 0 / 100% var(--rail-r) no-repeat border-box,
+    url('../cosmetics/themes/textures/rail-h.webp') 50% 100% / 640px var(--rail-r) repeat-x border-box,
+    linear-gradient(var(--rail) 0 0) 0 100% / 100% var(--rail-r) no-repeat border-box,
+    url('../cosmetics/themes/textures/rail-v.webp') 0 0 / 96px 640px border-box,
+    linear-gradient(var(--rail) 0 0) border-box;
   box-shadow:
-    0 0 0 var(--rail-w) var(--rail),
-    0 0 0 calc(var(--rail-w) + 1px) oklch(1 0 0 / 0.05),
-    inset 0 0 60px oklch(0 0 0 / 0.35),
-    var(--shadow-2);
-  overflow: hidden;
+    inset 0 3px 5px oklch(0 0 0 / 0.5),
+    inset 0 10px 34px oklch(0 0 0 / 0.38),
+    0 2px 3px oklch(0 0 0 / 0.5),
+    0 22px 44px oklch(0 0 0 / 0.5);
 }
-.felt::before {
+/* the rail's rounded edges: light on the upper ones, shade underneath */
+.felt::after {
   content: '';
   position: absolute;
-  inset: 14px;
+  inset: calc(var(--rail-w) * -1);
   border-radius: inherit;
-  border: 1px solid var(--felt-line);
+  border: var(--rail-w) solid transparent;
+  background: linear-gradient(oklch(1 0 0 / 0.05), transparent 30%, oklch(0 0 0 / 0.22)) border-box;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  box-shadow: inset 0 1.5px 1px oklch(1 0 0 / 0.26), inset 0 -2px 2px oklch(0 0 0 / 0.45);
   pointer-events: none;
 }
+/* set by the room while its table turns into this one */
+:root[data-lift] .felt { view-transition-name: table-top; }
+.surface { position: absolute; inset: 0; overflow: hidden; border-radius: var(--felt-r); color: var(--felt-line); pointer-events: none; }
+.surface::before {
+  content: '';
+  position: absolute;
+  inset: var(--line-in, 14px);
+  border-radius: calc(var(--felt-r) - var(--line-in, 14px));
+  border: 1.5px solid currentColor;
+}
+.emblem { position: absolute; left: 50%; top: 50%; width: min(46%, 300px); height: 48%; transform: translate(-50%, -50%); }
+/* lamp light: leans towards the player whose turn it is */
+.light {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(closest-side, oklch(1 0 0 / 0.13), transparent);
+  transition: transform 900ms var(--ease-in-out);
+}
+.light[data-pos='0'] { transform: translateY(24%); }
+.light[data-pos='1'] { transform: translateX(26%); }
+.light[data-pos='2'] { transform: translateY(-24%); }
+.light[data-pos='3'] { transform: translateX(-26%); }
+:root[data-motion='reduced'] .light { transition: none; }
 .hint {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: end center;
   margin: 0;
-  padding: var(--s-5);
+  padding: 0 var(--s-5) clamp(20px, 9%, 48px);
   text-align: center;
   overflow-wrap: anywhere;
-  color: oklch(0.95 0.03 150 / 0.7);
+  color: oklch(0.96 0.01 150 / 0.88);
   font-family: var(--font-display);
   font-size: var(--text-lg);
   pointer-events: none;
@@ -110,22 +151,26 @@
 .bottom {
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas: 'me hand .';
   align-items: end;
   gap: var(--s-4);
   padding: var(--s-2) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom));
 }
-.mySeat { grid-area: me; padding-bottom: var(--s-2); }
+.mySeat { grid-area: me; justify-self: start; min-width: 0; padding-bottom: var(--s-2); }
 .bottom > :last-child { grid-area: hand; }
 .choose {
   position: absolute;
   left: 50%;
   top: calc(var(--s-2) * -3);
   transform: translate(-50%, 6px);
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: var(--ink-950);
   font-size: var(--text-sm);
-  color: var(--brass);
+  color: var(--turn);
   white-space: nowrap;
+  z-index: 3;
   opacity: 0;
   transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out);
   pointer-events: none;
@@ -153,7 +198,7 @@
   }
   .back { gap: 2px; padding-inline: var(--s-1); }
   .table {
-    grid-template: 'west north east' auto 'felt felt felt' minmax(var(--felt-min), 1fr) / repeat(3, minmax(0, 1fr));
+    grid-template: 'west north east' auto 'felt felt felt' minmax(var(--felt-min), 1fr) / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--s-3) var(--s-2);
     padding: var(--s-3);
   }
@@ -166,8 +211,7 @@
     --seat-avatar-direction: column;
     text-align: center;
   }
-  .felt { border-radius: clamp(20px, 6vw, 40px); }
-  .felt::before { inset: 8px; }
+  .felt { --felt-r: clamp(16px, 5vw, 32px); --line-in: 8px; }
   .hint { font-size: clamp(1rem, 4vw, var(--text-lg)); }
   .bottom {
     grid-template-columns: auto minmax(0, 1fr);
@@ -183,13 +227,15 @@
     transform: none;
     white-space: normal;
     text-align: right;
-    padding-inline-end: var(--s-1);
+    padding: 0 var(--s-1) 0 0;
+    background: none;
   }
   .choose[data-show] { transform: none; }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
   .page { --felt-min: 160px; --hand-tile-w: 44px; }
+  .table { gap: var(--s-1) var(--s-2); padding-block: var(--s-1); }
   .page[data-players='4'] .seatSlot { --seat-avatar-direction: row; }
   .bottom {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

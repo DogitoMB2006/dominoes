@@ -9,6 +9,11 @@ export interface RoomSeat {
   profile: { username: string; avatar_version: string | null } | null
 }
 
+export interface Spectator {
+  user_id: string
+  profile: { username: string } | null
+}
+
 export interface Room {
   id: string
   code: string
@@ -29,13 +34,15 @@ async function rpc(fn: string, args: Record<string, unknown>) {
 
 export const roomService = {
   async load(roomId: string) {
-    const [room, seats] = await Promise.all([
+    const [room, seats, spectators] = await Promise.all([
       supabase.from('rooms').select('id, code, mode, visibility, status, rules, host_id, current_game_id').eq('id', roomId).maybeSingle(),
       supabase.from('room_seats').select('seat, user_id, ready, profile:profiles(username, avatar_version)').eq('room_id', roomId).order('seat'),
+      supabase.from('room_spectators').select('user_id, profile:profiles(username)').eq('room_id', roomId).order('joined_at'),
     ])
     if (room.error) throw room.error
     if (seats.error) throw seats.error
-    return { room: room.data as Room | null, seats: seats.data as unknown as RoomSeat[] }
+    if (spectators.error) throw spectators.error
+    return { room: room.data as Room | null, seats: seats.data as unknown as RoomSeat[], spectators: spectators.data as unknown as Spectator[] }
   },
 
   takeSeat: (roomId: string, seat: number) => rpc('take_seat', { p_room: roomId, p_seat: seat }),

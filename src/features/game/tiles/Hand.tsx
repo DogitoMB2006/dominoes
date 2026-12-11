@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Tile } from './Tile'
 import { hi, legalEnds, lo } from '../engine/rules'
 import type { End, TileCode } from '../engine/types'
@@ -29,10 +29,30 @@ export function Hand() {
   const skinStyle = useMemo(() => tileSkinVars(skin), [skin])
   const sorted = useMemo(() => [...tiles].sort((a, b) => hi(b) - hi(a) || lo(b) - lo(a)), [tiles])
 
+  // the tiles that stay slide together when one leaves
+  const handRef = useRef<HTMLDivElement>(null)
+  const spots = useRef({ hand: 0, width: 0, at: new Map<string, [number, number]>() })
+  useLayoutEffect(() => {
+    const el = handRef.current
+    if (!el) return
+    const last = spots.current
+    const at = new Map<string, [number, number]>()
+    const slide = last.hand === handNo && last.width === el.clientWidth && !motionReduced()
+    for (const tile of el.querySelectorAll<HTMLElement>('[data-tile]')) {
+      const key = tile.dataset.tile!
+      const was = last.at.get(key)
+      at.set(key, [tile.offsetLeft, tile.offsetTop])
+      const dx = was ? was[0] - tile.offsetLeft : 0
+      const dy = was ? was[1] - tile.offsetTop : 0
+      if (slide && (dx || dy)) tile.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }], { duration: 280, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' })
+    }
+    spots.current = { hand: handNo, width: el.clientWidth, at }
+  }, [sorted, handNo])
+
   return (
-    <div className={styles.hand} key={handNo} role="group" aria-label={myTurn ? 'Tu mano. Te toca jugar.' : 'Tu mano'}>
+    <div ref={handRef} className={styles.hand} key={handNo} role="group" aria-label={myTurn ? 'Tu mano. Te toca jugar.' : 'Tu mano'}>
       {sorted.map((t, i) => {
-        const ends = myTurn ? legalEnds(t, [left, right], forced) : []
+        const ends = myTurn && inFlight === null ? legalEnds(t, [left, right], forced) : []
         // both ends showing the same number give the same result: no need to ask
         const options: End[] = ends.length === 2 && left === right ? ['right'] : ends
         return (
@@ -41,8 +61,8 @@ export function Hand() {
             tile={t}
             index={i}
             options={options}
-            myTurn={myTurn}
-            hidden={inFlight === t}
+            myTurn={myTurn && inFlight === null}
+            sent={inFlight === t}
             selected={choosing === t}
             skinStyle={skinStyle}
             pipShape={skin.pipShape}
@@ -59,14 +79,14 @@ interface HandTileProps {
   index: number
   options: End[]
   myTurn: boolean
-  hidden: boolean
+  sent: boolean
   selected: boolean
   skinStyle: React.CSSProperties
   pipShape: 'dot' | 'ring'
   effect: TileSkin['effect']
 }
 
-const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, selected, skinStyle, pipShape, effect }: HandTileProps) {
+const HandTile = memo(function HandTile({ tile, index, options, myTurn, sent, selected, skinStyle, pipShape, effect }: HandTileProps) {
   const ref = useRef<HTMLButtonElement>(null)
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
@@ -98,6 +118,11 @@ const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, 
     if (current && !motionReduced()) el.animate([{ transform: current }, { transform: 'none' }], { duration: 420, easing: SPRING_EASING })
   }
 
+  // the server refused a dragged tile: bring it back
+  useEffect(() => {
+    if (!sent && ref.current && !drag.current) springBack(ref.current)
+  }, [sent])
+
   return (
     <button
       ref={ref}
@@ -106,7 +131,8 @@ const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, 
       style={{ '--i': index } as React.CSSProperties}
       data-playable={playable || undefined}
       data-dim={(myTurn && !playable) || undefined}
-      data-hidden={hidden || undefined}
+      data-tile={tile}
+      data-sent={sent || undefined}
       data-selected={selected || undefined}
       aria-label={`${hi(tile)} y ${lo(tile)}${playable ? ', se puede jugar' : ''}`}
       aria-pressed={selected || undefined}
@@ -138,10 +164,8 @@ const HandTile = memo(function HandTile({ tile, index, options, myTurn, hidden, 
         const dropped = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n instanceof HTMLElement && n.dataset.end) as HTMLElement | undefined
         const lifted = e.clientY - d.y < -60
         if (dropped) {
-          el.style.transform = ''
           commit(dropped.dataset.end as End)
         } else if (lifted && options.length === 1) {
-          el.style.transform = ''
           commit(options[0]!)
         } else {
           springBack(el)

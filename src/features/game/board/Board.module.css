@@ -1,11 +1,11 @@
 .board {
   position: absolute;
   inset: 0;
-  overflow: hidden;
   transition: filter var(--dur-4) var(--ease-out);
 }
 .board[data-mood='tranca'] { filter: saturate(0.4) brightness(0.7); }
-.origin { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+/* over the hand: a tile leaving it flies in full view */
+.origin { z-index: 3; position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 
 .slot {
   position: absolute;
@@ -32,7 +32,7 @@
   width: calc(var(--u) * 3.2);
   height: calc(var(--u) * 3.2);
   border-radius: 50%;
-  background: radial-gradient(circle, oklch(0.95 0.06 85 / 0.35), transparent 65%);
+  background: radial-gradient(circle, oklch(1 0 0 / 0.28), transparent 65%);
   animation: ripple 700ms var(--ease-out) forwards;
 }
 @keyframes ripple { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
@@ -45,25 +45,33 @@
   width: var(--target);
   height: var(--target);
   border-radius: 50%;
-  border: 2px solid var(--brass);
-  background: oklch(0.79 0.12 80 / 0.18);
-  box-shadow: 0 0 0 0 oklch(0.79 0.12 80 / 0.5);
-  animation: beacon 1.2s var(--ease-out) infinite;
+  border: 2px solid var(--turn);
+  background: color-mix(in oklab, var(--turn) 22%, transparent);
+  animation: anchor-in var(--dur-2) var(--ease-out) backwards;
+  transition: background-color var(--dur-1);
 }
-.anchor:active { background: oklch(0.79 0.12 80 / 0.35); }
+.anchor::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--turn);
+  animation: beacon 1.6s var(--ease-out) infinite;
+}
+:root[data-motion='reduced'] .anchor::before { animation: none; }
+.anchor:active { background: color-mix(in oklab, var(--turn) 45%, transparent); }
 @media (hover: hover) and (pointer: fine) {
-  .anchor:hover { background: oklch(0.79 0.12 80 / 0.35); }
+  .anchor:hover { background: color-mix(in oklab, var(--turn) 45%, transparent); }
 }
-@keyframes beacon {
-  0% { box-shadow: 0 0 0 0 oklch(0.79 0.12 80 / 0.55); }
-  100% { box-shadow: 0 0 0 calc(var(--u) * 0.8) oklch(0.79 0.12 80 / 0); }
-}
+@keyframes anchor-in { from { opacity: 0; } }
+@keyframes beacon { from { opacity: 0.7; } to { opacity: 0; transform: scale(1.5); } }
 
 .sweep {
   position: absolute;
   inset: 0;
+  border-radius: var(--felt-r);
   pointer-events: none;
-  background: linear-gradient(100deg, transparent 35%, oklch(0.95 0.08 85 / 0.28) 50%, transparent 65%);
+  background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.22) 50%, transparent 65%);
   background-size: 250% 100%;
   mix-blend-mode: screen;
   animation: sweep 1100ms var(--ease-in-out) 2;

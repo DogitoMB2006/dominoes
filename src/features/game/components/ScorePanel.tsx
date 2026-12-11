@@ -3,8 +3,9 @@ import { useCountUp } from '../hooks/useCountUp'
 import { sideOf } from '../engine/rules'
 import styles from './ScorePanel.module.css'
 
-function teamLabel(team: number, myTeam: number, players: number, names: string[]) {
+function teamLabel(team: number, myTeam: number | null, players: number, names: string[]) {
   if (players !== 4) return names[team] ?? '—'
+  if (myTeam === null) return team === 0 ? 'Pareja A' : 'Pareja B'
   return team === myTeam ? 'Nosotros' : 'Ellos'
 }
 
@@ -12,11 +13,11 @@ export function ScorePanel() {
   const scores = useGameStore((s) => s.snap?.scores)
   const target = useGameStore((s) => s.snap?.rules.target ?? 200)
   const players = useGameStore((s) => s.snap?.players ?? 4)
-  const mySeat = useGameStore((s) => s.snap?.mySeat ?? 0)
+  const mySeat = useGameStore((s) => s.snap?.mySeat ?? null)
   const seats = useGameStore((s) => s.snap?.seats)
   if (!scores) return null
   const names = (seats ?? []).map((s) => s.username)
-  const myTeam = sideOf(mySeat, players)
+  const myTeam = mySeat === null ? null : sideOf(mySeat, players)
   const side = (team: number) => (
     <TeamScore key={team} team={team} label={teamLabel(team, myTeam, players, names)} value={scores[team] ?? 0} target={target} mine={myTeam === team} />
   )

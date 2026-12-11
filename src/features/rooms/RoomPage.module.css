@@ -1,144 +1,312 @@
 .shell {
+  /* width the panel takes on the right, gutters included */
+  --side: calc(clamp(330px, 27vw, 400px) + var(--s-5) * 2);
+  position: relative;
   min-height: 100dvh;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   display: flex;
   flex-direction: column;
+  overflow: clip;
 }
+.shell > :first-child { position: relative; z-index: 1; border-bottom-color: transparent; }
+.gone { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--s-5); text-align: center; }
 .main {
   flex: 1;
-  width: min(1100px, 100%);
-  margin: 0 auto;
-  padding: var(--s-5);
-  padding-bottom: calc(var(--s-5) + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
-  gap: var(--s-6);
+  grid-template-columns: calc(var(--side) - var(--s-5) * 2);
+  justify-content: end;
   align-items: center;
+  padding: var(--s-4) var(--s-5) calc(var(--s-5) + env(safe-area-inset-bottom));
 }
-.gone { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--s-5); text-align: center; }
 
-.codeChip {
-  display: inline-flex; align-items: center; gap: var(--s-2);
-  min-height: 44px;
-  padding: 0 var(--s-4);
-  border: 1px solid var(--ink-700);
-  border-radius: var(--r-pill);
-  background: var(--ink-900);
-  color: var(--text-2);
-  transition: border-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+/* The photo and everything on the table share this box: seats are placed in % of the picture,
+   so they stay on the rail at any size. 49.4% is the table's axis in the photo. */
+.scene {
+  --disc: clamp(44px, 4.9cqw, 80px);
+  container-type: inline-size;
+  /* fixed: the table stays in view when a short window makes the panel scroll */
+  position: fixed;
+  top: 50dvh;
+  left: calc((100% - var(--side)) / 2);
+  width: min(calc((100% - var(--side)) / 0.64), 185dvh);
+  aspect-ratio: 1672 / 941;
+  transform: translate(-49.4%, -50%);
 }
-.codeChip:active { transform: scale(0.97); }
-.codeLabel { font-size: var(--text-xs); color: var(--text-3); }
-.code { font-weight: 700; letter-spacing: 0.2em; color: var(--text-1); }
-
-.stage { display: grid; gap: var(--s-4); justify-items: center; }
-.table {
-  position: relative;
-  width: min(calc(100% - 20px), 520px);
-  aspect-ratio: 1.25;
-  margin: 72px 0;
-  border-radius: 36%/44%;
-  background: radial-gradient(80% 70% at 50% 40%, var(--felt), var(--felt-deep));
-  box-shadow: 0 0 0 10px var(--rail), 0 0 0 11px oklch(1 0 0 / 0.05), var(--shadow-2);
-}
-.table:is([data-mode='2v2'], [data-mode='1v1v1']) { width: min(calc(100% - 128px), 520px); }
-.teamTag {
+.salon {
   position: absolute;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
-  background: oklch(0 0 0 / 0.25);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask: linear-gradient(90deg, transparent, #000 9%, #000 80%, transparent), linear-gradient(transparent, #000 8%, #000 88%, transparent);
+  mask-composite: intersect;
+  filter: brightness(0.12) saturate(0.6);
+  transform: scale(1.05);
+  transition: filter 900ms var(--ease-out), transform 1600ms var(--ease-out);
 }
-.teamTag[data-team='0'] { color: var(--team-0); left: 50%; top: 50%; transform: translate(-50%, -150%); }
-.teamTag[data-team='1'] { color: var(--team-1); left: 50%; top: 50%; transform: translate(-50%, 50%); }
+/* the lamp comes on once the picture is there */
+.scene[data-lit] .salon { filter: none; transform: none; }
+
+.teams {
+  position: absolute;
+  left: 49.4%;
+  /* under the emblem printed on the felt */
+  top: 62%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  border-radius: var(--r-sm);
+  background: var(--felt-shade);
+  box-shadow: 0 0 0 1px oklch(0.89 0.035 84 / 0.16) inset;
+}
+.teamTag {
+  --c: var(--team-0);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 6px var(--s-3);
+  font-size: clamp(0.75rem, 1cqw, 0.9375rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.teamTag[data-team='1'] { --c: var(--team-1); }
+.teamTag + .teamTag { box-shadow: -1px 0 0 oklch(0.89 0.035 84 / 0.16); }
+/* same colour as the ring of that pair's seats */
+.teamTag::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.teamTag[data-taken]::before { animation: tag-hit 700ms var(--ease-out) 420ms; }
+@keyframes tag-hit { 25% { transform: scale(1.7); } }
 
 .seat {
+  --seat-avatar-size: var(--disc);
   position: absolute;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 4px;
-  width: 132px;
-  padding: var(--s-2);
+  width: clamp(92px, 12cqw, 190px);
+  padding: 0;
   border: 0;
-  border-radius: var(--r-md);
   background: transparent;
   text-align: center;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(var(--disc) / -2));
 }
-.seat[data-pos='s'] { left: 50%; top: 100%; }
-.seat[data-pos='n'] { left: 50%; top: 0; }
-.seat[data-pos='e'] { left: 100%; top: 50%; }
-.seat[data-pos='w'] { left: 0; top: 50%; }
-.seat[data-empty] { color: var(--text-3); transition: color var(--dur-2); }
-.seat[data-empty]:not(:disabled):active .emptyRing { border-color: var(--ring); color: var(--ring); transform: scale(0.96); }
-@media (hover: hover) and (pointer: fine) {
-  .codeChip:hover { border-color: var(--brass-dim); color: var(--text-1); }
-  .seat[data-empty]:not(:disabled):hover { color: var(--text-1); }
-  .seat[data-empty]:not(:disabled):hover .emptyRing { border-color: var(--ring); color: var(--ring); transform: scale(1.06); }
-}
-.seat[data-empty]:disabled { cursor: default; }
+/* each point is the centre of the disc, on the photo */
+.seat:is([data-pos='n'], [data-pos='s']) { width: clamp(136px, 14cqw, 200px); }
+.seat[data-pos='n'] { left: 49.4%; top: 30%; }
+.seat[data-pos='w'] { left: 26.5%; top: 48%; }
+.seat[data-pos='e'] { left: 72.3%; top: 48%; }
+.seat[data-pos='s'] { left: 49.4%; top: 75%; }
+
 .emptyRing {
   display: grid; place-items: center;
-  width: 56px; height: 56px;
+  width: var(--disc); height: var(--disc);
   border-radius: 50%;
-  border: 2px dashed var(--ink-500);
-  background: oklch(0.14 0.012 50 / 0.6);
+  border: 2px solid var(--ring);
+  background: var(--felt-shade);
+  box-shadow: 0 6px 14px oklch(0 0 0 / 0.45);
+  color: var(--text-1);
   transition: border-color var(--dur-2), color var(--dur-2), transform var(--dur-2) var(--ease-out);
 }
-.pop { position: relative; animation: pop var(--dur-4) var(--ease-spring) both; }
-@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
-.readyBadge {
-  position: absolute; right: -2px; bottom: -2px;
-  display: grid; place-items: center;
-  width: 20px; height: 20px; border-radius: 50%;
-  background: var(--ok); color: var(--ink-950);
-  box-shadow: 0 0 0 2px var(--ink-900);
-  animation: pop var(--dur-3) var(--ease-spring) both;
+.seat[data-empty]:disabled { cursor: default; opacity: 1; }
+.seat[data-empty]:not(:disabled):active .emptyRing { border-color: var(--ring); color: var(--ring); transform: scale(0.95); }
+/* The name plate is a domino: same bone, bevel and brass pin as the tiles of the game. */
+.plate {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 34px;
+  width: max-content;
+  max-width: 240px;
+  height: 30px;
+  margin-top: 7px;
+  border-radius: 7px;
+  background: linear-gradient(var(--tile-face), var(--tile-face-shade));
+  box-shadow: var(--shadow-tile);
+  color: var(--tile-pip);
+  animation: plate-in var(--dur-3) var(--ease-out) calc(var(--i) * 70ms + 380ms) both;
 }
 .seatName {
-  max-width: 100%;
+  min-width: 0;
+  padding: 0 10px 0 12px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-weight: 600; font-size: var(--text-sm);
+  font-size: var(--text-sm); font-weight: 650; line-height: 28px;
 }
-.you { color: var(--text-3); font-weight: 400; }
-.seatState { font-size: var(--text-xs); color: var(--text-3); }
-.hint { font-size: var(--text-sm); color: var(--text-3); text-align: center; max-width: 46ch; }
+.half { position: relative; display: grid; place-items: center; padding: 0 0 2px 3px; }
+.half::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 6px; width: 1px; background: var(--tile-divider); }
+.half::after {
+  content: ''; position: absolute; left: -2px; top: calc(50% - 3.5px);
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--brass-dim);
+}
+.check { color: var(--play-fill); }
+.check path { stroke-dasharray: 1; animation: check-draw var(--dur-3) var(--ease-out) both; }
+@keyframes check-draw { from { stroke-dashoffset: 1; } }
 
-.side { display: grid; gap: var(--s-5); align-content: start; }
-.title { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; }
-.rules { margin: 0; display: grid; gap: 1px; border-radius: var(--r-md); overflow: hidden; background: var(--ink-800); }
-.rules div { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-4); background: var(--ink-900); }
-.rules dt { color: var(--text-3); font-size: var(--text-sm); }
-.rules dd { margin: 0; font-size: var(--text-sm); font-weight: 600; text-align: right; }
+/* Sitting down: the avatar is tossed in like a chip, turns over once and settles; the felt answers with a ring.
+   The turn is scaleX, not rotateY: Firefox drops 3D faces (see docs/animations). */
+.chip { position: relative; display: grid; border-radius: 50%; animation: chip-land 720ms calc(var(--i) * 70ms) both; }
+@keyframes chip-land {
+  0% { opacity: 0; transform: translateY(-90px) scale(1.55); filter: drop-shadow(0 46px 18px oklch(0 0 0 / 0.5)); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.6); }
+  20% { opacity: 1; }
+  32% { transform: translateY(-52px) scale(0.06, 1.4); animation-timing-function: cubic-bezier(0.3, 0.4, 0.6, 1); }
+  62% { transform: none; filter: drop-shadow(0 2px 3px oklch(0 0 0 / 0.6)); animation-timing-function: var(--ease-out); }
+  76% { transform: translateY(-7px) scale(1.04, 0.98); }
+  100% { transform: none; filter: none; }
+}
+.ripple {
+  position: absolute;
+  top: calc(var(--disc) * 0.42);
+  width: calc(var(--disc) * 1.2);
+  height: calc(var(--disc) * 0.6);
+  border-radius: 50%;
+  border: 2px solid var(--ring);
+  opacity: 0;
+  animation: ripple 700ms var(--ease-out) calc(var(--i) * 70ms + 440ms);
+}
+@keyframes ripple { from { opacity: 0.9; transform: scale(0.8); } to { opacity: 0; transform: scale(2.1); } }
+@keyframes plate-in { from { opacity: 0; transform: translateY(-8px); } }
+.panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: oklch(0.17 0.014 50 / 0.95);
+  box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08) inset, var(--shadow-2);
+}
+.head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); }
+.modeIcon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--ink-800); color: var(--brass); }
+.title { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; }
+.sub { margin-top: 2px; font-size: var(--text-sm); color: var(--text-2); }
+.codeChip {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 48px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--ink-700);
+  border-radius: var(--r-md);
+  background: transparent;
+  line-height: 1.25;
+  transition: border-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+}
+.codeChip:active { transform: scale(0.97); }
+.codeLabel { min-width: 7ch; font-size: var(--text-xs); color: var(--text-2); }
+.code { font-weight: 700; letter-spacing: 0.1em; }
+
+.rules { margin: 0; padding: 0 var(--s-4); border-radius: var(--r-md); background: var(--ink-850); }
+.rules div { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; font-size: var(--text-sm); }
+.rules div + div { border-top: 1px solid oklch(1 0 0 / 0.06); }
+.rules dt { display: flex; align-items: center; gap: var(--s-3); color: var(--text-2); }
+.rules svg { flex: none; color: var(--brass); }
+.rules dd { margin: 0; font-weight: 600; text-align: right; }
+
 .cta { display: grid; gap: var(--s-3); }
-.waiting { font-size: var(--text-sm); color: var(--text-3); text-align: center; }
+.cta .play { background: var(--play-fill); color: var(--text-1); box-shadow: 0 1px 0 oklch(1 0 0 / 0.14) inset, var(--shadow-1); }
+.waiting, .hint { font-size: var(--text-sm); color: var(--text-2); text-align: center; }
+.hint { overflow-wrap: anywhere; }
+.foot { display: flex; justify-content: space-around; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid oklch(1 0 0 / 0.07); }
+.foot button { font-size: var(--text-sm); }
+.foot .danger { color: var(--danger); }
 
-@media (max-width: 860px) {
-  .main {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    padding: var(--s-4) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom));
-    gap: var(--s-5);
+@media (hover: hover) and (pointer: fine) {
+  .codeChip:hover { border-color: var(--brass-dim); }
+  .cta .play:hover:not(:disabled) { background: var(--play-fill-hover); }
+  .seat[data-empty]:not(:disabled):hover .emptyRing { border-color: var(--ring); color: var(--ring); transform: translateY(-4px); }
+}
+
+/* Too narrow for table and panel side by side: the table goes on top, the action right under it. */
+@media (max-width: 899px) and (min-height: 521px), (max-width: 639px) {
+  .main { display: block; padding: 0 var(--s-4) var(--s-4); }
+  .scene {
+    position: relative;
+    top: 0;
+    left: 50%;
+    width: min(calc(100% * 1.75), 105dvh);
+    margin-top: -44px;
+    transform: translateX(-49.4%);
   }
-  .table { width: min(calc(100% - 20px), 480px); margin: 60px 0 64px; }
-  .table:is([data-mode='2v2'], [data-mode='1v1v1']) { width: min(calc(100% - 88px), 440px); }
-  .seat { width: 108px; }
+  .salon { mask: linear-gradient(transparent, #000 10%, #000 82%, transparent); }
+  .panel { max-width: 560px; margin: 0 auto; padding: var(--s-4); }
+  .cta { order: 1; }
+  .rules { order: 2; }
+  .hint { order: 3; }
+  .foot { order: 4; }
+}
+/* Small table: tighter labels. */
+@container (max-width: 800px) {
+  .teams { top: 66.8%; }
+  .tabletop { --rise: 1; }
+  .seat:is([data-pos='w'], [data-pos='e']) { top: 45%; }
+  .seat[data-pos='s'] { top: 78%; }
+  .teamTag { gap: 6px; padding: 4px var(--s-2); }
+  /* side players sit at the screen edge, so their plate grows inwards from 8px */
+  .plate { grid-template-columns: auto 31px; height: 28px; max-width: min(176px, 50vw - 12px); }
+  .seatName { padding: 0 8px 0 9px; font-size: 0.8125rem; line-height: 26px; }
+  .seat[data-pos='w'] .plate { justify-self: start; margin-left: max(0px, 38px - 5.67cqw); }
+  .seat[data-pos='e'] .plate { justify-self: end; margin-right: max(0px, 38px - 5.67cqw); }
+}
+@media (max-width: 480px) { .title { font-size: 1.1875rem; } }
+/* Phone on its side: keep them side by side, with less of everything. */
+@media (max-height: 520px) and (min-width: 640px) {
+  .shell { --side: calc(300px + var(--s-4) * 2); }
+  .main { grid-template-columns: 300px; padding-inline: var(--s-4); }
+  .panel { padding: var(--s-4); }
+  .modeIcon { display: none; }
+  .head { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 380px) {
+  .modeIcon { display: none; }
+  .head { grid-template-columns: minmax(0, 1fr) auto; }
 }
 
-@media (max-width: 480px) {
-  .side { gap: var(--s-3); }
-  .table { margin-block: 52px; }
-  .seat { width: 92px; }
-  .seat .emptyRing { width: 44px; height: 44px; }
-  .codeChip { padding-inline: var(--s-2); gap: var(--s-1); }
-  .codeLabel { display: none; }
-  .code { font-size: var(--text-sm); letter-spacing: 0.1em; }
+/* Match start: the room goes dark and the table, cut out of the same photo, rises towards the player.
+   It then morphs into the game's felt through the `table-top` view transition (GamePage.module.css). */
+.tabletop, .tableShadow { position: absolute; left: 18.9%; top: 29.97%; width: 61.12%; height: 55.58%; }
+.tabletop {
+  background-size: 163.6% 179.92%;
+  background-position: 48.615% 67.464%;
+  /* rim and its thickness: two ellipses, measured on the photo */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1022 523' preserveAspectRatio='none'%3E%3Cellipse cx='510.5' cy='252' rx='507' ry='249'/%3E%3Cellipse cx='510.5' cy='278' rx='505' ry='243'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  will-change: transform;
+  animation: table-lift 1150ms both;
 }
+/* dips first, then rises: taller as it tips up to face the player */
+@keyframes table-lift {
+  0% { transform: none; animation-timing-function: var(--ease-in-out); }
+  18% { transform: translateY(1.4%) scale(0.985); animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1); }
+  100% { transform: translateY(-9%) scale(var(--rise, 1.04), 1.18); }
+}
+.tableShadow {
+  background: radial-gradient(closest-side, oklch(0 0 0 / 0.85), transparent);
+  animation: shadow-drop 1150ms var(--ease-in-out) both;
+}
+@keyframes shadow-drop { from { opacity: 0; transform: translateY(6%) scale(0.9); } to { opacity: 1; transform: translateY(22%) scale(1.12); } }
+.shell[data-lifting] > :first-child,
+.shell[data-lifting] :is(.panel, .teams, .seat) { opacity: 0; transition: opacity 320ms var(--ease-out); }
+.shell[data-lifting] .salon { opacity: 0; transition: opacity 850ms var(--ease-in-out) 200ms; }
 
-.cta .danger { color: var(--danger); }
+:root[data-lift] .tabletop { view-transition-name: table-top; }
+:root[data-lift]::view-transition-group(table-top) { animation-duration: 760ms; animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1); }
+:root[data-lift]::view-transition-old(table-top),
+:root[data-lift]::view-transition-new(table-top) { height: 100%; animation-duration: 420ms; animation-timing-function: ease; }
+:root[data-lift]::view-transition-new(table-top) { animation-delay: 160ms; animation-fill-mode: both; }
+:root[data-lift]::view-transition-old(table-top) { animation-duration: 280ms; animation-delay: 260ms; animation-fill-mode: both; }
+/* the rest of the game arrives once the table is nearly in place */
+:root[data-lift]::view-transition-old(root) { animation: none; }
+:root[data-lift]::view-transition-new(root) { animation: fade-in 460ms var(--ease-out) 380ms both; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .chip, .plate { animation: fade-in var(--dur-3) both; }
+  .check path { animation: none; }
+  .ripple, .teamTag[data-taken]::before { animation: none; }
+  .salon { transform: none; transition-duration: var(--dur-3); }
+}
+:root[data-motion='reduced'] :is(.chip, .plate) { animation: fade-in var(--dur-3) both; }
+:root[data-motion='reduced'] .check path,
+:root[data-motion='reduced'] .ripple,
+:root[data-motion='reduced'] .teamTag[data-taken]::before { animation: none; }
+:root[data-motion='reduced'] .salon { transform: none; transition-duration: var(--dur-3); }
+
 .confirmActions .dangerFill { background: var(--danger); color: var(--ink-950); box-shadow: none; }
 .confirmText { color: var(--text-2); margin-bottom: var(--s-5); text-wrap: pretty; }
 .confirmActions { display: flex; justify-content: flex-end; gap: var(--s-3); flex-wrap: wrap; }

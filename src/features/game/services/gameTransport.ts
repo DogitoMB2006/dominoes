@@ -9,6 +9,6 @@ export interface GameTransport {
   play(gameId: string, tile: TileCode, end: End, expectedVersion: number): Promise<GameDelta>
   nextHand(gameId: string, expectedVersion: number): Promise<GameDelta>
   forfeit(gameId: string): Promise<boolean>
-  leaveForfeitedMatch(gameId: string): Promise<void>
+  stopWatching(roomId: string): Promise<void>
   subscribe(gameId: string, handlers: { onDelta: (d: GameDelta) => void; onSubscribed: () => void }): () => void
 }

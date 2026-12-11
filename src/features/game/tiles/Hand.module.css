@@ -8,7 +8,9 @@
 .tile {
   --lift: 0px;
   position: relative;
-  flex: 0 1 var(--hand-tile-w);
+  /* a real width, not just a basis: the hand's column is sized by its content */
+  width: var(--hand-tile-w);
+  flex: 0 1 auto;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -21,35 +23,35 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.tile[data-playable] { touch-action: none; }
+.tile[data-playable] { --lift: -8px; touch-action: none; }
 .tile > * { pointer-events: none; }
+/* match start: deal once the table has arrived */
+:root[data-lift] .tile { animation-delay: calc(var(--i) * 55ms + 480ms); }
 @keyframes deal {
   from { opacity: 0; transform: translateY(-38vh) rotate(-14deg) scale(0.6); }
   70% { opacity: 1; }
 }
 @media (hover: hover) and (pointer: fine) {
-  .tile[data-playable]:hover { --lift: -10px; }
-  .tile:hover { --lift: -4px; }
+  .tile[data-playable]:hover { --lift: -14px; }
+  .tile:not([data-playable], [data-sent]):hover { --lift: -4px; }
 }
-.tile:active { --lift: -4px; transition-duration: var(--dur-1); }
+/* over the board while it is dragged */
+.tile:active { z-index: 4; transition-duration: var(--dur-1); }
 .tile[data-playable]::after {
   content: '';
   position: absolute;
-  inset: -3px;
+  inset: -4px;
   border-radius: inherit;
-  box-shadow: 0 0 0 2px var(--brass), 0 0 18px oklch(0.79 0.12 80 / 0.45);
-  opacity: 0.5;
-  animation: breathe 1.8s var(--ease-in-out) infinite;
+  border: 2px solid var(--turn);
+  animation: fade var(--dur-3) var(--ease-out) backwards;
   pointer-events: none;
 }
-@keyframes breathe { 50% { opacity: 1; } }
-.tile[data-selected] { --lift: -18px; }
-.tile[data-selected]::after { animation: none; opacity: 1; }
+.tile[data-selected] { --lift: -22px; }
 .tile[data-dim] { opacity: 0.5; filter: saturate(0.6) brightness(0.85); }
-.tile[data-hidden] { opacity: 0; transform: translateY(-24px) scale(0.9); pointer-events: none; }
+/* played, waiting for the server: held up until it flies */
+.tile[data-sent] { --lift: -14px; pointer-events: none; }
 .tile:focus-visible { outline-offset: 4px; }
 :root[data-motion='reduced'] .tile { animation-name: fade; }
-:root[data-motion='reduced'] .tile::after { animation: none; opacity: 0.8; }
 @keyframes fade { from { opacity: 0; } }
 
 @media (max-width: 720px), (max-height: 520px) {

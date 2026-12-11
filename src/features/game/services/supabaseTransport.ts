@@ -33,8 +33,8 @@ export const supabaseTransport: GameTransport = {
     if (error) throw error
     return data === true
   },
-  async leaveForfeitedMatch(gameId) {
-    const { error } = await supabase.rpc('leave_forfeited_match', { p_game: gameId })
+  async stopWatching(roomId) {
+    const { error } = await supabase.rpc('leave_room', { p_room: roomId })
     if (error) throw error
   },
 

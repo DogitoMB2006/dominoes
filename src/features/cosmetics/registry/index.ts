@@ -64,5 +64,6 @@ export function tableThemeVars(theme: TableTheme): CSSProperties {
     '--felt-deep': theme.feltDeep,
     '--felt-line': theme.feltLine,
     '--rail': theme.rail,
+    '--turn': theme.accent,
   } as CSSProperties
 }

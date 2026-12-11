@@ -1,4 +1,5 @@
 import { Avatar } from '@/shared/ui/Avatar'
+import { IconCrown } from '@/shared/ui/icons'
 import { avatarUrl } from '@/shared/supabase/profileAvatars'
 import { useSessionStore } from '@/features/auth/sessionStore'
 import type { RoomMode } from '@/features/game/engine/types'
@@ -27,25 +28,29 @@ export function SeatSpot({ seat, mode, occupant, isMe, isHost, canTake, busy, on
   const ring = `var(--team-${team})`
   if (!occupant) {
     return (
-      <button type="button" className={styles.seat} data-pos={pos} data-empty disabled={!canTake || busy} onClick={onTake} style={{ '--ring': ring } as React.CSSProperties}>
-        <span className={styles.emptyRing} aria-hidden><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></span>
-        <span className={styles.seatName}>{canTake ? 'Sentarme aquí' : 'Libre'}</span>
+      <button type="button" className={styles.seat} data-pos={pos} data-empty aria-label={canTake ? 'Sentarme' : 'Asiento libre'} disabled={!canTake || busy} onClick={onTake} style={{ '--ring': ring } as React.CSSProperties}>
+        <span className={styles.emptyRing} aria-hidden><svg viewBox="0 0 20 20" width="22" height="22"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></span>
       </button>
     )
   }
   const name = myProfile?.username ?? occupant.profile?.username ?? 'Jugador'
+  const state = isHost ? 'Anfitrión' : occupant.ready ? 'Listo' : 'Esperando'
   return (
-    <div className={styles.seat} data-pos={pos}>
-      {/* keyed so the pop replays whenever someone new sits down */}
-      <span className={styles.pop} key={occupant.user_id}>
+    // keyed so the landing replays whenever someone new sits down
+    <div className={styles.seat} key={occupant.user_id} data-pos={pos} style={{ '--ring': ring, '--i': seat } as React.CSSProperties}>
+      <span className={styles.ripple} aria-hidden />
+      <span className={styles.chip}>
         <Avatar name={name} ring={ring} size={56} src={avatarUrl(occupant.user_id, myProfile?.avatar_version ?? occupant.profile?.avatar_version)} />
-        {occupant.ready && !isHost && <span className={styles.readyBadge} aria-hidden><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>}
       </span>
-      <span className={styles.seatName}>
-        {name}
-        {isMe && <span className={styles.you}> (tú)</span>}
+      {/* a domino: the name on one half, the state on the other, blank until the player is ready */}
+      <span className={styles.plate}>
+        <span className={styles.seatName} aria-label={isMe ? `${name}, tú` : undefined}>{name}</span>
+        <span className={styles.half} role="img" aria-label={state} title={state}>
+          {isHost ? <IconCrown size={16} /> : occupant.ready && (
+            <svg className={styles.check} viewBox="0 0 16 16" width="16" height="16"><path pathLength={1} d="M3 8.5l3.3 3.3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          )}
+        </span>
       </span>
-      <span className={styles.seatState}>{isHost ? 'Anfitrión' : occupant.ready ? 'Listo' : 'Esperando'}</span>
     </div>
   )
 }

@@ -35,7 +35,10 @@ export interface TableTheme {
   felt: string
   feltDeep: string
   feltLine: string
+  /** wood colour; the grain is drawn over it */
   rail: string
+  /** whose turn it is: ring, playable tiles and board ends */
+  accent: string
 }
 
 export interface PlacementAnimation {

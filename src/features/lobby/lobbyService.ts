@@ -5,6 +5,7 @@ export interface LobbyRoom {
   id: string
   code: string
   mode: RoomMode
+  status: 'waiting' | 'playing'
   rules: Rules
   created_at: string
   host: { username: string } | null
@@ -14,12 +15,12 @@ export interface LobbyRoom {
 const PAGE = 12
 
 export const lobbyService = {
-  /** Keyset page of open public rooms, newest first; `mode` narrows to one table type. */
+  /** Keyset page of public rooms, waiting or being played, newest first; `mode` narrows to one table type. */
   async listRooms(before?: { created_at: string; id: string }, mode?: RoomMode) {
     let q = supabase
       .from('rooms')
-      .select('id, code, mode, rules, created_at, host:profiles!rooms_host_id_fkey(username), room_seats(count)')
-      .eq('status', 'waiting')
+      .select('id, code, mode, status, rules, created_at, host:profiles!rooms_host_id_fkey(username), room_seats(count)')
+      .in('status', ['waiting', 'playing'])
       .eq('visibility', 'public')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
@@ -32,16 +33,16 @@ export const lobbyService = {
     return { rooms, hasMore: rooms.length === PAGE }
   },
 
-  /** The room I'm currently seated in, if any (to offer "volver a tu sala"). */
   async myActiveRoom(userId: string) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('room_seats')
-      .select('room_id, rooms!inner(code, status)')
+      .select('room_id, rooms!inner(status)')
       .eq('user_id', userId)
       .neq('rooms.status', 'finished')
       .limit(1)
       .maybeSingle()
-    return (data as unknown as { room_id: string; rooms: { code: string; status: string } } | null) ?? null
+    if (error) throw error
+    return data?.room_id ?? null
   },
 
   async createRoom(mode: RoomMode, visibility: 'public' | 'private', rules: Rules) {
@@ -50,6 +51,7 @@ export const lobbyService = {
     return data as string
   },
 
+  /** Takes a free seat, or joins as a spectator when the room is full or already playing. */
   async joinRoom(code: string) {
     const { data, error } = await supabase.rpc('join_room', { p_code: code })
     if (error) throw error

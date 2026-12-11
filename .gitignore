@@ -11,6 +11,8 @@ CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
 .mcp.json
+graphify-out/
+.graphifyignore
 
 # Obsidian vault (local notes)
 .obsidian/

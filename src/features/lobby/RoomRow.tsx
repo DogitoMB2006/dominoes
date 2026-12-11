@@ -11,7 +11,7 @@ const MODE_LABEL = { '1v1': '1 vs 1', '2v2': '2 vs 2', '1v1v1': '3 jugadores' } 
 export const RoomRow = memo(function RoomRow({ room, index, joining, onJoin }: { room: LobbyRoom; index: number; joining: boolean; onJoin: () => void }) {
   const capacity = playersOf(room.mode)
   const seated = room.room_seats[0]?.count ?? 0
-  const full = seated >= capacity
+  const watch = seated >= capacity || room.status === 'playing'
   const { rules } = room
   const bonuses = rules.capicua > 0 || rules.paseCorrido > 0
   const detail = [
@@ -40,8 +40,8 @@ export const RoomRow = memo(function RoomRow({ room, index, joining, onJoin }: {
         </span>
         <span className={styles.count} aria-hidden>{seated} / {capacity}</span>
       </div>
-      <Button onClick={onJoin} loading={joining} disabled={full} variant={full ? 'quiet' : 'primary'} className={styles.join}>
-        {!full && <IconPlayCircle size={20} />}{full ? 'Llena' : 'Unirse'}
+      <Button onClick={onJoin} loading={joining} variant={watch ? 'quiet' : 'primary'} className={styles.join}>
+        {!watch && <IconPlayCircle size={20} />}{watch ? 'Espectear' : 'Unirse'}
       </Button>
     </li>
   )

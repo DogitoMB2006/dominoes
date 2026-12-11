@@ -20,7 +20,6 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.middle { flex: 1; min-width: 0; display: flex; justify-content: center; }
 
 /* ---- Main nav: centered tabs; a glass pill slides to the active tab ---- */
 .nav {
@@ -80,7 +79,9 @@
 .tab:focus-visible, .userBtn:focus-visible, .menuItem:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
 /* ---- User button + menu ---- */
-.right { flex: 1 1 0; display: flex; justify-content: flex-end; align-items: center; }
+.right { flex: 1 1 0; display: flex; justify-content: flex-end; align-items: center; gap: var(--s-2); }
+.coins { display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s-2); font-size: var(--text-sm); font-weight: 600; color: var(--text-1); }
+.coins svg { color: var(--brass); }
 .userBtn {
   anchor-name: --user;
   display: inline-flex;

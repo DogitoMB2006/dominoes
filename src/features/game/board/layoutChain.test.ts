@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Placement } from '../engine/types'
-import { GAP, layoutChain, type LaidTile } from './layoutChain.ts'
+import { GAP, holdRow, layoutChain, type LaidTile } from './layoutChain.ts'
 
 const box = (t: LaidTile) => {
   const v = t.rot % 180 !== 0
@@ -92,4 +92,15 @@ test('a corner never hangs off a double, whichever branch grew first', () => {
       assert.ok(!(at(i).rot % 180 && at(i + 1).rot % 180), `tiles ${i} and ${i + 1} both vertical at halfWidth ${hw}`)
     }
   }
+})
+
+test('the row keeps its width while a chain is on the table', () => {
+  const start = holdRow(null, false, 352, 380, 40, 1.2)
+  // the felt grows taller mid-hand: a fresh measure would pick another row width
+  const taller = holdRow(start, true, 352, 485, 40, 1.2)
+  assert.notEqual(holdRow(null, false, 352, 485, 40, 1.2).half, start.half)
+  assert.equal(taller, start)
+  // a new hand or a rotated phone measures again
+  assert.notEqual(holdRow(start, false, 352, 485, 40, 1.2).half, start.half)
+  assert.notEqual(holdRow(start, true, 800, 300, 40, 1.2).half, start.half)
 })

@@ -135,6 +135,17 @@ export function layoutChain(board: Placement[], halfWidth: number): ChainLayout 
   }
 }
 
+export interface Row { width: number; half: number }
+
+/**
+ * Keeps the row width of a chain in play: only a new board or a new felt width may change it.
+ * The felt's height moves during a hand (the hand drops from two rows to one) and must not re-wrap placed tiles.
+ */
+export function holdRow(prev: Row | null, laid: boolean, width: number, height: number, maxUnit: number, pad: number): Row {
+  if (prev && laid && prev.width === width) return prev
+  return { width, half: halfWidthFor(width, height, maxUnit, pad) }
+}
+
 /**
  * Row half-width in tile units (a branch may borrow the other's unused share). Uses all the room the felt has at full tile size, so a wide
  * board only turns at its real edge; narrow boards keep a minimum row and shrink the tiles.
