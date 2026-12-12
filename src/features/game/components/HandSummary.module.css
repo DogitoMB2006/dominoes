@@ -34,7 +34,6 @@
   letter-spacing: -0.03em;
   text-align: center;
 }
-.sheet[data-won] .title { color: var(--brass-strong); }
 .sub { text-align: center; color: var(--text-2); }
 .points { font-family: var(--font-display); font-size: var(--text-xl); color: var(--text-1); font-variant-numeric: tabular-nums; }
 
@@ -50,14 +49,14 @@
   animation-delay: calc(200ms + var(--i) * 90ms);
 }
 @keyframes row-in { from { opacity: 0; transform: translateX(-10px); } }
-.handRow[data-winner] { background: oklch(0.79 0.12 80 / 0.08); }
+.handRow[data-winner] { background: oklch(0.28 0.036 155); }
 .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; }
 .you { color: var(--text-3); font-weight: 400; }
 .mini { display: flex; flex-wrap: wrap; gap: 3px; min-height: 30px; align-items: center; }
 .miniTile { width: 15px; }
-.out { font-size: var(--text-xs); color: var(--brass); font-weight: 600; }
+.out { font-size: var(--text-xs); color: var(--text-2); font-weight: 600; }
 .sum { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
-.bonus { text-align: center; font-size: var(--text-sm); color: var(--brass); }
+.bonus { text-align: center; font-size: var(--text-sm); color: var(--text-2); }
 /* stays in sight when a short window makes the list scroll */
 .actions {
   position: sticky; bottom: calc(var(--pad) * -1); z-index: 1;
@@ -66,6 +65,8 @@
   padding-bottom: var(--pad);
   background: inherit;
 }
+
+.resultHead .sub { margin-top: 4px; overflow-wrap: anywhere; }
 
 @media (max-width: 720px), (max-height: 520px) {
   /* reaches over the hand, whose tiles are listed here: the button fits without scrolling */

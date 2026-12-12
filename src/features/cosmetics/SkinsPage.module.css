@@ -11,9 +11,6 @@
   display: grid;
   gap: var(--s-6);
 }
-.heading { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.03em; }
-.sub { color: var(--text-2); margin-top: var(--s-2); text-wrap: pretty; }
-
 /* Rarity colors: the frame tint, the label and the filter chip share one variable. */
 [data-rarity] { --rar: oklch(0.74 0.012 70); }
 [data-rarity='uncommon'] { --rar: oklch(0.76 0.13 150); }

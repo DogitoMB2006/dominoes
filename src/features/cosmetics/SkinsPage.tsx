@@ -52,10 +52,7 @@ export function SkinsPage() {
     <div className={styles.shell}>
       <AppHeader />
       <main className={styles.main}>
-        <div className={styles.top}>
-          <h1 className={styles.heading}>Fichas</h1>
-          <p className={styles.sub}>Elige cómo se ven tus fichas. Los demás jugadores las ven así en la mesa.</p>
-        </div>
+        <h1 className="visually-hidden">Fichas</h1>
 
         <div className={styles.layout}>
           <section className={styles.stage} data-rarity={selected.rarity} aria-labelledby="stage-name">

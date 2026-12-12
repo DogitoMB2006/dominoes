@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 280" preserveAspectRatio="none">
+  <filter id="grain">
+    <feTurbulence baseFrequency=".71" numOctaves="3" stitchTiles="stitch"/>
+  </filter>
+  <rect width="500" height="280" filter="url(#grain)" opacity=".055"/>
+  <defs>
+  <g id="tile" opacity=".09" fill="#e2b794">
+    <rect x="-52" y="-26" width="104" height="52" rx="7" fill="none" stroke="#e2b794" stroke-width="3"/>
+    <path d="M-1.5-26h3v52h-3z"/>
+    <circle cx="13" cy="-13" r="4.5"/>
+    <circle cx="39" cy="13" r="4.5"/>
+    <circle cx="26" cy="0" r="4.5"/>
+    <circle cx="-26" cy="0" r="4.5"/>
+  </g>
+  </defs>
+  <use href="#tile" transform="translate(12 78) rotate(-30)"/>
+  <use href="#tile" transform="translate(478 166) rotate(-63)"/>
+</svg>

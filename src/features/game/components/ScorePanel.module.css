@@ -1,56 +1,176 @@
+/* The scoreboard is a domino: a long lacquered tile, one half per side, the goal as the center pin */
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 .panel {
+  --tile-edge: oklch(0.15 0.008 60);
+  --seat-avatar-size: 44px;
+  --pin: 64px;
+  --tile-h: 58px;
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: end;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-4);
-  border-radius: var(--r-md);
-  background: oklch(0.14 0.012 50 / 0.7);
-  border: 1px solid var(--ink-800);
-  min-width: min(340px, 100%);
+  align-items: center;
+  width: clamp(500px, 56vw, 720px);
+  height: var(--tile-h);
+  justify-self: center;
+  min-width: 0;
+  margin-inline: 18px;
+  border-radius: 16px;
+  background: linear-gradient(oklch(0.25 0.009 60), oklch(0.135 0.007 60));
+  box-shadow:
+    0 0 0 1px oklch(0 0 0 / 0.55),
+    inset 0 1px 0 oklch(1 0 0 / 0.1),
+    inset 0 -2px 0 oklch(0 0 0 / 0.35),
+    0 10px 28px oklch(0 0 0 / 0.45);
 }
-.team { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 2px; --c: var(--team-0); }
-.team[data-team='1'] { --c: var(--team-1); text-align: right; justify-items: end; }
-.label {
-  max-width: min(100%, 12ch);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--text-xs);
-  color: var(--text-3);
+/* engraved bevel just inside the edge, like a real tile */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid oklch(1 0 0 / 0.05);
+  border-radius: 12px;
+  pointer-events: none;
 }
-.team[data-mine] .label { color: var(--text-2); font-weight: 600; }
-.score {
+.panel[data-sides='3'] { grid-template-columns: auto repeat(3, minmax(0, 1fr)); }
+
+/* the pin: ivory like the pips, riveted through the middle */
+.goal {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: var(--pin);
+  height: var(--pin);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, oklch(0.97 0.006 85), oklch(0.84 0.012 78));
+  box-shadow: 0 0 0 4px var(--tile-edge), 0 0 0 5px oklch(1 0 0 / 0.08), 0 6px 14px oklch(0 0 0 / 0.5), inset 0 -2px 3px oklch(0 0 0 / 0.18);
+}
+.panel[data-sides='3'] .goal { margin-inline-start: calc(var(--pin) / -2.5); }
+.goalLabel { color: oklch(0.42 0.015 60); font-size: 0.625rem; font-weight: 700; line-height: 1.1; }
+.goalValue {
+  color: oklch(0.2 0.012 60);
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1;
-  color: var(--c);
+  font-size: 1.25rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
 }
-.bar { width: 100%; height: 3px; border-radius: 2px; background: var(--ink-800); overflow: hidden; }
-.fill {
-  display: block; height: 100%;
-  background: var(--c);
-  transform-origin: left;
-  transition: transform var(--dur-4) var(--ease-out);
+
+.side {
+  --side-color: var(--team-0);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'faces label score';
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 0 18px;
 }
-.team[data-team='1'] .fill { transform-origin: right; }
-/* three players: scores side by side, target underneath; the middle one centered */
-.panel[data-sides='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.panel[data-sides='3'] .target { grid-row: 2; grid-column: 1 / -1; justify-self: center; padding-bottom: 0; }
-.team[data-team='2'] { --c: var(--team-2); text-align: right; justify-items: end; }
-.team[data-team='2'] .fill { transform-origin: right; }
-.panel[data-sides='3'] .team[data-team='1'] { text-align: center; justify-items: center; }
-.panel[data-sides='3'] .team[data-team='1'] .fill { transform-origin: center; }
-.target { font-size: var(--text-xs); color: var(--text-3); padding-bottom: 6px; }
+.side[data-team='1'] { --side-color: var(--team-1); }
+.side[data-team='2'] { --side-color: var(--team-2); }
+.panel[data-sides='2'] .side[data-team='0'] { order: -1; }
+/* the right half mirrors the left so both scores sit against the pin */
+.panel[data-sides='2'] .side[data-team='1'] { grid-template-areas: 'score label faces'; padding-inline: 18px 0; text-align: end; }
+.panel[data-sides='3'] .side { --seat-avatar-size: 34px; gap: 8px; padding-inline: 12px; }
+.panel[data-sides='3'] .side + .side { box-shadow: inset 1px 0 0 oklch(0 0 0 / 0.5), inset 2px 0 0 oklch(1 0 0 / 0.05); }
+
+/* the photos sit on the tile's ends, half outside it */
+.faces { grid-area: faces; display: flex; margin-inline-start: -18px; }
+.panel[data-sides='2'] .side[data-team='1'] .faces { flex-direction: row-reverse; margin-inline: 0 -18px; }
+.panel[data-sides='3'] .faces { margin-inline-start: 0; }
+.faces > * + * { margin-inline-start: -14px; }
+.panel[data-sides='2'] .side[data-team='1'] .faces > * + * { margin-inline: 0 -14px; }
+.ring {
+  display: grid;
+  /* 2px of it is covered by the avatar's own dark ring, which reads as the gap */
+  padding: 5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--side-color) calc(var(--p) * 1turn), oklch(1 0 0 / 0.12) 0);
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.5), 0 4px 10px oklch(0 0 0 / 0.4);
+  transition: --p 800ms var(--ease-out);
+}
+
+.label {
+  grid-area: label;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.side[data-mine] .label { color: var(--text-1); font-weight: 700; }
+
+.score { grid-area: score; position: relative; }
+.digits {
+  display: inline-block;
+  min-width: 2ch;
+  color: var(--text-1);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+  text-align: center;
+}
+.gain {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  color: var(--side-color);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: gain 1300ms var(--ease-out) both;
+}
+@keyframes gain {
+  0% { opacity: 0; transform: translate(-50%, 6px); }
+  18% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -14px); }
+}
 
 @media (max-width: 720px), (max-height: 520px) {
-  .panel { justify-self: center; width: min(100%, 420px); gap: var(--s-2); padding: var(--s-1) var(--s-2); }
-  .score { font-size: 1.5rem; }
-  .target { padding-bottom: 2px; }
-  .panel[data-sides='3'] { row-gap: 2px; }
+  .panel { --seat-avatar-size: 32px; --pin: 48px; --tile-h: 46px; width: min(calc(100% - 20px), 460px); margin-inline: 10px; border-radius: 12px; }
+  .panel::before { inset: 3px; border-radius: 9px; }
+  .goal { box-shadow: 0 0 0 3px var(--tile-edge), 0 4px 10px oklch(0 0 0 / 0.5); }
+  .goalLabel { font-size: 0.5625rem; }
+  .goalValue { font-size: 0.9375rem; }
+  .side { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'faces label' 'faces score'; align-content: center; gap: 0 6px; padding-inline: 0 8px; }
+  .panel[data-sides='2'] .side[data-team='1'] { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label faces' 'score faces'; padding-inline: 8px 0; }
+  .panel[data-sides='2'] .side[data-team='1'] .score { justify-self: end; }
+  .faces { margin-inline-start: -10px; }
+  .panel[data-sides='2'] .side[data-team='1'] .faces { margin-inline: 0 -10px; }
+  .ring { padding: 4px; }
+  .label { font-size: 0.625rem; }
+  .digits { min-width: 0; font-size: 1.25rem; text-align: start; }
+  .panel[data-sides='3'] .side { --seat-avatar-size: 22px; gap: 0 4px; padding-inline: 5px; }
+  .panel[data-sides='3'] .goal { margin-inline-start: -14px; }
+  .side[data-pair] { --seat-avatar-size: 22px; }
+  .side[data-pair] .ring, .panel[data-sides='3'] .ring { padding: 3px; }
+  .side[data-pair] .digits, .panel[data-sides='3'] .digits { font-size: 1.0625rem; }
+  .faces > * + * { margin-inline-start: -14px; }
+  .panel[data-sides='2'] .side[data-team='1'] .faces > * + * { margin-inline: 0 -14px; }
 }
-/* phone on its side: the target goes beside the scores, height is what is missing */
+@media (max-width: 420px) {
+  .panel[data-sides='3'] .label { display: none; }
+  .panel[data-sides='3'] .side { grid-template-areas: 'faces score'; }
+}
 @media (max-height: 520px) {
-  .panel[data-sides='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
-  .panel[data-sides='3'] .target { grid-area: 1 / 4; padding-bottom: 2px; }
+  .label { display: none; }
+  .side { grid-template-areas: 'faces score'; }
+  .panel[data-sides='2'] .side[data-team='1'] { grid-template-areas: 'score faces'; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .ring { transition-duration: 150ms; }
+}
+:root[data-motion='reduced'] .ring { transition-duration: 150ms; }

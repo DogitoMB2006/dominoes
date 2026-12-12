@@ -128,27 +128,21 @@ export function LobbyPage() {
     <div className={styles.shell}>
       <AppHeader />
       <main className={styles.main}>
-        <section className={styles.top}>
-          <div>
-            <h1 className={styles.heading}>Mesas abiertas</h1>
-            <p className={styles.sub}>Siéntate en una mesa, mira una en juego o abre la tuya y comparte el código.</p>
-          </div>
-          <div className={styles.actions}>
-            <form className={styles.codeForm} onSubmit={joinByCode}>
-              <label className={styles.codeField}>
-                <span className="visually-hidden">Código de sala</span>
-                <IconHash size={18} />
-                <input name="code" className={styles.codeInput} placeholder="CÓDIGO" maxLength={5} autoComplete="off" autoCapitalize="characters" autoCorrect="off" enterKeyHint="go" spellCheck={false} />
-              </label>
-              <Button type="submit" variant="quiet" loading={joining === CODE_FORM}><IconPeople size={18} />Unirme</Button>
-            </form>
-            <Button onClick={() => setCreating(true)} className={styles.create}><IconPlus size={18} />Crear mesa</Button>
-          </div>
-        </section>
+        <div className={styles.actions}>
+          <form className={styles.codeForm} onSubmit={joinByCode}>
+            <label className={styles.codeField}>
+              <span className="visually-hidden">Código de sala</span>
+              <IconHash size={18} />
+              <input name="code" className={styles.codeInput} placeholder="CÓDIGO" maxLength={5} autoComplete="off" autoCapitalize="characters" autoCorrect="off" enterKeyHint="go" spellCheck={false} />
+            </label>
+            <Button type="submit" variant="quiet" loading={joining === CODE_FORM}><IconPeople size={18} />Unirme</Button>
+          </form>
+          <Button onClick={() => setCreating(true)} className={styles.create}><IconPlus size={18} />Crear mesa</Button>
+        </div>
 
         <section aria-labelledby="rooms-heading" className={styles.listWrap}>
           <div className={styles.listHead}>
-            <h2 id="rooms-heading" className="visually-hidden">Lista de mesas</h2>
+            <h1 id="rooms-heading" className="visually-hidden">Lista de mesas</h1>
             <div className={styles.filters} role="group" aria-label="Filtrar por modo">
               {FILTERS.map(({ value, label, Icon }) => (
                 <button key={label} type="button" className={styles.chip} aria-pressed={mode === value} onClick={() => pickMode(value)}>

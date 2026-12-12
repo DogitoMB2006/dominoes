@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">
+  <defs>
+    <linearGradient id="copper" x2="0" y2="1">
+      <stop stop-color="#ffce8d"/>
+      <stop offset=".4" stop-color="#c17a45"/>
+      <stop offset="1" stop-color="#683119"/>
+    </linearGradient>
+    <radialGradient id="enamel" cx=".42" cy="0" r="1">
+      <stop stop-color="#8e361b"/>
+      <stop offset=".63" stop-color="#47170d"/>
+      <stop offset="1" stop-color="#200904"/>
+    </radialGradient>
+    <path id="shield" d="M91 5Q100 1 109 5L145 22Q154 27 154 37V83Q154 93 145 98L109 115Q100 119 91 115L55 98Q46 93 46 83V37Q46 27 55 22Z"/>
+    <g id="branch" fill="url(#copper)" opacity=".55">
+      <path d="M17 48Q22 94 63 105" stroke="#854826" stroke-width="2" fill="none"/>
+      <path d="M17 55Q7 43 16 29Q24 45 17 55M20 68Q6 65 3 51Q15 55 20 68M21 67Q18 52 30 45Q31 58 21 67M29 85Q14 86 6 73Q22 73 29 85M30 83Q22 71 33 62Q38 73 30 83M43 97Q27 104 16 92Q30 88 43 97M43 95Q32 85 40 77Q48 86 43 95M59 104Q46 116 31 107Q46 100 59 104"/>
+    </g>
+  </defs>
+  <use href="#branch"/>
+  <use href="#branch" transform="translate(200) scale(-1 1)"/>
+  <use href="#shield" fill="#260e05" stroke="url(#copper)" stroke-width="4"/>
+  <use href="#shield" transform="translate(10 6) scale(.9)" fill="url(#enamel)" stroke="url(#copper)"/>
+  <path d="M108 51V37Q108 34 105 35L85 40Q82 41 82 44V77Q82 80 85 81L105 86Q108 87 108 84V69M101 60H127M119 52L127 60L119 68" fill="none" stroke="url(#copper)" stroke-width="4" stroke-linejoin="round"/>
+</svg>

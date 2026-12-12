@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Splash } from '@/app/Splash'
 import { PrefsMenu } from '@/app/PrefsMenu'
 import { Button } from '@/shared/ui/Button'
-import { Dialog } from '@/shared/ui/Dialog'
+import { ExitDialog } from '@/shared/ui/ExitDialog'
 import { tableThemeSync, tableThemeVars } from '@/features/cosmetics/registry'
 import { visualPosition } from './engine/rules'
 import { useGameStore } from './stores/gameStore'
@@ -117,17 +117,20 @@ export function GamePageBody() {
         {watching ? <span /> : <Hand />}
       </footer>
       {canForfeit && (
-        <Dialog open={confirmLeave} title="¿Abandonar la partida?" onClose={() => setConfirmLeave(false)}>
-          <p>{players === 2
+        <ExitDialog
+          open={confirmLeave}
+          title="¿Abandonar la partida?"
+          message={players === 2
             ? 'Tu rival ganará la partida y volverás al inicio.'
             : players === 3
               ? 'Ganará el rival con más puntos y volverás al inicio.'
-              : 'La pareja rival ganará la partida y volverás al inicio.'}</p>
-          <div className={styles.leaveActions}>
-            <Button variant="quiet" disabled={leaving} onClick={() => setConfirmLeave(false)}>Seguir jugando</Button>
-            <Button loading={leaving} onClick={() => void abandon()}>Abandonar</Button>
-          </div>
-        </Dialog>
+              : 'La pareja rival ganará la partida y volverás al inicio.'}
+          cancel="Seguir jugando"
+          confirm="Abandonar"
+          busy={leaving}
+          onClose={() => setConfirmLeave(false)}
+          onConfirm={() => void abandon()}
+        />
       )}
     </div>
   )

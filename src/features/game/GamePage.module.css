@@ -42,7 +42,6 @@
   .back:is(a, button):hover { background: oklch(1 0 0 / 0.05); color: var(--text-1); }
 }
 .code { font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.16em; }
-.leaveActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
 .unavailable {
   min-height: 100dvh;
   display: grid;

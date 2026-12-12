@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { Capacitor } from '@capacitor/core'
 import { AppHeader } from '@/app/AppHeader'
 import { Button } from '@/shared/ui/Button'
-import { Dialog } from '@/shared/ui/Dialog'
+import { ExitDialog } from '@/shared/ui/ExitDialog'
 import { toast } from '@/shared/ui/toast'
 import { errorMessage } from '@/shared/supabase/errors'
 import { motionReduced } from '@/shared/prefs/prefsStore'
@@ -25,6 +26,8 @@ const MODE = {
 /** matches the table-lift animation */
 const LIFT_MS = 1150
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+const nativeApp = Capacitor.isNativePlatform()
+const publicAppUrl = import.meta.env.VITE_PUBLIC_APP_URL
 
 export function RoomPage() {
   const { roomId = '' } = useParams()
@@ -149,10 +152,18 @@ export function RoomPage() {
   }
 
   async function invite() {
-    const url = `${location.origin}/?mesa=${room!.code}`
+    const code = room!.code
+    const text = `Únete a mi mesa ${code}`
+    if (nativeApp) {
+      const { Share } = await import('@capacitor/share')
+      const url = publicAppUrl ? new URL(`/?mesa=${code}`, publicAppUrl).href : undefined
+      await Share.share({ title: 'Capicúa', text, url }).catch(() => {})
+      return
+    }
+    const url = `${location.origin}/?mesa=${code}`
     if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return copy('link', url)
     // closing the share sheet rejects; nothing to report
-    await navigator.share({ title: 'Capicúa', text: `Únete a mi mesa ${room!.code}`, url }).catch(() => {})
+    await navigator.share({ title: 'Capicúa', text, url }).catch(() => {})
   }
 
   return (
@@ -236,7 +247,7 @@ export function RoomPage() {
             )}
             {waitingOn && <p className={styles.waiting} aria-live="polite">{waitingOn}</p>}
             {isHost && !waitingOn && <p className={styles.waiting}>Todo listo. Reparte cuando quieras.</p>}
-            <Button variant="quiet" onClick={() => void invite()}><IconLink /><span aria-live="polite">{copied === 'link' ? 'Enlace copiado' : 'Invitar por enlace'}</span></Button>
+            <Button variant="quiet" onClick={() => void invite()}><IconLink /><span aria-live="polite">{copied === 'link' ? 'Enlace copiado' : nativeApp && !publicAppUrl ? 'Compartir código' : 'Invitar por enlace'}</span></Button>
           </div>
 
           {room.mode === '2v2' && me && !full && room.status === 'waiting' && <p className={styles.hint}>Toca un asiento libre para cambiarte de pareja.</p>}
@@ -259,16 +270,19 @@ export function RoomPage() {
       {isHost && edit.n > 0 && (
         <CreateRoomDialog key={edit.n} open={edit.open} room={room} seated={seats.length} onSaved={() => void load()} onClose={() => setEdit((e) => ({ ...e, open: false }))} />
       )}
-      <Dialog open={confirmDisband} onClose={() => setConfirmDisband(false)} title="¿Cerrar la mesa?" dismissible={busy !== 'disband'}>
-        <p className={styles.confirmText}>Todos saldrán de la mesa y el código dejará de funcionar.</p>
-        <div className={styles.confirmActions}>
-          <Button variant="quiet" onClick={() => setConfirmDisband(false)} disabled={busy === 'disband'}>Cancelar</Button>
-          <Button className={styles.dangerFill} loading={busy === 'disband'} onClick={() => void act('disband', async () => {
-            await roomService.disband(room.id)
-            navigate('/', { replace: true, viewTransition: true })
-          })}>Cerrar mesa</Button>
-        </div>
-      </Dialog>
+      <ExitDialog
+        open={confirmDisband}
+        title="¿Cerrar la mesa?"
+        message="Los jugadores volverán al lobby. El código de la mesa dejará de funcionar."
+        cancel="Cancelar"
+        confirm="Cerrar mesa"
+        busy={busy === 'disband'}
+        onClose={() => setConfirmDisband(false)}
+        onConfirm={() => void act('disband', async () => {
+          await roomService.disband(room.id)
+          navigate('/', { replace: true, viewTransition: true })
+        })}
+      />
     </div>
   )
 }

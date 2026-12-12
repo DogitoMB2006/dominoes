@@ -6,6 +6,7 @@ interface Props {
   title: string
   onClose: () => void
   dismissible?: boolean
+  hideClose?: boolean
   /** Hero header: centered art + title + subtitle, close button in the corner. */
   subtitle?: string
   art?: ReactNode
@@ -14,7 +15,7 @@ interface Props {
 }
 
 /** Native <dialog>: focus trap, Esc and inert background come from the platform. */
-export function Dialog({ open, title, onClose, dismissible = true, subtitle, art, className, children }: Props) {
+export function Dialog({ open, title, onClose, dismissible = true, hideClose = false, subtitle, art, className, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -39,9 +40,9 @@ export function Dialog({ open, title, onClose, dismissible = true, subtitle, art
           {art}
           <h2 id={titleId} className={styles.title}>{title}</h2>
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-          <button type="button" className={styles.close} onClick={onClose} disabled={!dismissible} aria-label="Cerrar">
+          {!hideClose && <button type="button" className={styles.close} onClick={onClose} disabled={!dismissible} aria-label="Cerrar">
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-          </button>
+          </button>}
         </header>
         {children}
       </div>

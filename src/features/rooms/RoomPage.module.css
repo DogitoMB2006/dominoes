@@ -324,7 +324,3 @@
 :root[data-motion='reduced'] .ripple,
 :root[data-motion='reduced'] .teamTag[data-taken]::before { animation: none; }
 :root[data-motion='reduced'] .salon { transform: none; transition-duration: var(--dur-3); }
-
-.confirmActions .dangerFill { background: var(--danger); color: var(--ink-950); box-shadow: none; }
-.confirmText { color: var(--text-2); margin-bottom: var(--s-5); text-wrap: pretty; }
-.confirmActions { display: flex; justify-content: flex-end; gap: var(--s-3); flex-wrap: wrap; }
