@@ -141,6 +141,7 @@
 
 @media (max-width: 720px), (max-height: 520px) {
   .panel { --seat-avatar-size: 32px; --pin: 48px; --tile-h: 46px; width: min(calc(100% - 20px), 460px); margin-inline: 10px; border-radius: 12px; }
+  .panel { container: scoreboard / inline-size; }
   .panel::before { inset: 3px; border-radius: 9px; }
   .goal { box-shadow: 0 0 0 3px var(--tile-edge), 0 4px 10px oklch(0 0 0 / 0.5); }
   .goalLabel { font-size: 0.5625rem; }
@@ -161,14 +162,31 @@
   .faces > * + * { margin-inline-start: -14px; }
   .panel[data-sides='2'] .side[data-team='1'] .faces > * + * { margin-inline: 0 -14px; }
 }
-@media (max-width: 420px) {
-  .panel[data-sides='3'] .label { display: none; }
-  .panel[data-sides='3'] .side { grid-template-areas: 'faces score'; }
-}
 @media (max-height: 520px) {
   .label { display: none; }
   .side { grid-template-areas: 'faces score'; }
   .panel[data-sides='2'] .side[data-team='1'] { grid-template-areas: 'score faces'; }
+}
+/* Stack the portraits before three digits can run under the goal or a neighbor. */
+@container scoreboard (width < 310px) {
+  .panel[data-sides='3'] .side { --seat-avatar-size: 18px; padding-inline: 3px; }
+  .panel[data-sides='3'] .label { display: none; }
+  .panel[data-sides='3'] .side { grid-template-areas: 'faces score'; }
+}
+@container scoreboard (width < 256px) {
+  .panel[data-sides] .side[data-team] {
+    --seat-avatar-size: 18px;
+    grid-template-columns: 1fr;
+    grid-template-areas: 'faces' 'score';
+    justify-items: center;
+    padding: 0;
+    gap: 0;
+  }
+  .panel[data-sides] .side[data-team] .faces { margin: 0; }
+  .panel[data-sides] .side[data-team] .score { justify-self: center; line-height: 1; }
+  .side .ring { padding: 3px; }
+  .label { display: none; }
+  .side .digits { font-size: 1.0625rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ring { transition-duration: 150ms; }

@@ -237,10 +237,10 @@
   .choose[data-show] { transform: none; }
 }
 
-/* three scores need the room; the code stays in the waiting room */
+/* Keep both controls symmetric so the goal stays centered on phones. */
 @media (max-width: 480px) {
-  .page[data-players='3'] .code { display: none; }
-  .page[data-players='3'] .back { justify-content: center; min-width: 44px; padding: 0; }
+  .code { display: none; }
+  .back { justify-content: center; min-width: 44px; padding: 0; }
 }
 
 /* narrowest phones: "Pensando…" still has to fit beside three avatars */
