@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { AppHeader } from '@/app/AppHeader'
 import { Button } from '@/shared/ui/Button'
 import { toast } from '@/shared/ui/toast'
@@ -23,8 +24,22 @@ const rarityLabel = (r: Rarity) => RARITIES.find((x) => x.id === r)!.label
 const STAGE_TILES: Array<[number, number]> = [[6, 6], [5, 3], [4, 1], [2, 0], [6, 5]]
 
 export function SkinsPage() {
+  // the shop links here with ?skin=<id> so a new tile opens selected
+  const [params] = useSearchParams()
+  return (
+    <div className={styles.shell}>
+      <AppHeader />
+      <main className={styles.main}>
+        <h1 className="visually-hidden">Cosméticos</h1>
+        <Collection key={params.get('skin')} initial={params.get('skin')} />
+      </main>
+    </div>
+  )
+}
+
+function Collection({ initial }: { initial: string | null }) {
   const equipped = useSessionStore((s) => s.profile?.equipped?.tileSkin) ?? DEFAULT_COSMETICS.tileSkin
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState(initial)
   const [filter, setFilter] = useState<Rarity | 'all'>('all')
   const [equipping, setEquipping] = useState(false)
   // bumps on every successful equip so the stage replays its "equipped" moment
@@ -49,11 +64,6 @@ export function SkinsPage() {
   }
 
   return (
-    <div className={styles.shell}>
-      <AppHeader />
-      <main className={styles.main}>
-        <h1 className="visually-hidden">Fichas</h1>
-
         <div className={styles.layout}>
           <section className={styles.stage} data-rarity={selected.rarity} aria-labelledby="stage-name">
             <div className={styles.felt}>
@@ -114,8 +124,6 @@ export function SkinsPage() {
             )}
           </section>
         </div>
-      </main>
-    </div>
   )
 }
 

@@ -5,6 +5,7 @@
   flex-direction: column;
 }
 .main {
+  grid-template-columns: minmax(0, 1fr);
   width: min(1040px, 100%);
   margin: 0 auto;
   padding: var(--s-6) var(--s-5) calc(var(--s-8) + env(safe-area-inset-bottom));

@@ -19,7 +19,35 @@ const toSkin = (r: CosmeticRow): TileSkin & { sort: number } =>
 
 export type CatalogSkin = ReturnType<typeof toSkin>
 
+export type Offer = TileSkin & { price: number | null; owned: boolean; weight: number }
+export interface Shop {
+  coins: number
+  crates: number
+  cratePrice: number
+  revision: number
+  items: Offer[]
+  reward: string | null
+  reset: string
+  now: string
+  slots: string[]
+}
+export type ShopAction = 'visit' | 'buy' | 'crate' | 'open'
+
 export const cosmeticsService = {
+  async balance(userId: string) {
+    const { data, error } = await supabase.from('shop_wallets').select('coins').eq('user_id', userId).maybeSingle()
+    if (error) throw error
+    return data?.coins as number | undefined
+  },
+
+  async shop(action: ShopAction, revision?: number, skin?: string) {
+    const { data, error } = await supabase.rpc('skin_shop', {
+      p_action: action, p_revision: revision, p_skin: skin,
+    })
+    if (error) throw error
+    return data as Shop
+  },
+
   /** Only the ids asked for: a table needs the skins of its four players, not the catalog. */
   async tileSkinsById(ids: string[]) {
     const { data, error } = await supabase.from('cosmetics').select(COLUMNS).eq('kind', 'tile_skin').in('id', ids)

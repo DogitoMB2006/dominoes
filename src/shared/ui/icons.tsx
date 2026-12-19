@@ -1,5 +1,6 @@
 import {
   Bin,
+  Check,
   ChevronDown,
   CirclePlay,
   Coins,
@@ -24,6 +25,7 @@ import {
   RefreshCcw,
   Scale,
   SlidersHorizontal,
+  Store,
   Swords,
   Trophy,
   User,
@@ -67,4 +69,6 @@ export const IconCards = sharedIcon(Layers2)
 export const IconLink = sharedIcon(Link)
 export const IconTrash = sharedIcon(Bin)
 export const IconCoins = sharedIcon(Coins)
+export const IconStore = sharedIcon(Store)
+export const IconCheck = sharedIcon(Check)
 export const IconPlayTri = sharedIcon(Play)

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/features/cosmetics/SkinShop.module.css"
+        ],
+        "createdAt": "2026-12-19T20:44:00.514Z",
+        "reason": "Claude: L23 is the gold coin button's bottom inset bevel (3D pressable pill), and the roulette slot's bottom rarity bar; neither is a side accent on a card"
+      }
+    ]
+  }
+}

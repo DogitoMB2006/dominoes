@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Button } from '@/shared/ui/Button'
+import { IconCoins } from '@/shared/ui/icons'
 import { avatarUrl } from '@/shared/supabase/profileAvatars'
 import { usePrefs } from '@/shared/prefs/prefsStore'
 import { sideOf } from '../engine/rules'
@@ -53,6 +54,9 @@ export function MatchResult({ snap, result }: { snap: GameSnapshot; result: Hand
           </p>
         )}
 
+        {!watching && result.coins && <Reward amount={result.coins[snap.mySeat!] ?? 0}
+          forfeited={forfeited} quit={result.forfeitedSeat === snap.mySeat} />}
+
         <div className={styles.card} role="group" aria-label="Marcador final" data-sides={sides.length}>
           {sides.map((side, i) => (
             <Side key={side.team} {...side} winner={side.team === winner} mine={side.team === myTeam} order={i} />
@@ -64,6 +68,21 @@ export function MatchResult({ snap, result }: { snap: GameSnapshot; result: Hand
         </Button>
       </section>
     </div>
+  )
+}
+
+/** What this match paid: counts up after the score card lands. Zero outside a forfeit means today's limit. */
+function Reward({ amount, forfeited, quit }: { amount: number; forfeited: boolean; quit: boolean }) {
+  const [landed, setLanded] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setLanded(true), 1100); return () => clearTimeout(t) }, [])
+  const shown = useCountUp(landed ? amount : 0, 700)
+  if (quit || (forfeited && amount === 0)) return null
+  return (
+    <p className={styles.reward} data-empty={amount === 0 || undefined}>
+      <IconCoins size={20} />
+      {amount > 0 ? <span className={styles.rewardValue} aria-hidden>+{shown}</span> : 'Límite diario de monedas alcanzado'}
+      {amount > 0 && <span className="visually-hidden">Ganaste {amount} monedas</span>}
+    </p>
   )
 }
 

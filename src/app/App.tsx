@@ -14,6 +14,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, lazy: async () => ({ Component: (await import('@/features/lobby/LobbyPage')).LobbyPage }) },
           { path: 'fichas', lazy: async () => ({ Component: (await import('@/features/cosmetics/SkinsPage')).SkinsPage }) },
+          { path: 'tienda', lazy: async () => ({ Component: (await import('@/features/cosmetics/ShopPage')).ShopPage }) },
           { path: 'sala/:roomId', lazy: async () => ({ Component: (await import('@/features/rooms/RoomPage')).RoomPage }) },
           { path: 'partida/:gameId', lazy: async () => ({ Component: (await import('@/features/game/GamePage')).GamePage }) },
         ],

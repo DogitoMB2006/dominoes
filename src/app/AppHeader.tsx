@@ -1,18 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { cosmeticsService } from '@/features/cosmetics/cosmeticsService'
 import { Link, NavLink, useMatch } from 'react-router'
 import { useSessionStore } from '@/features/auth/sessionStore'
 import { authService } from '@/features/auth/authService'
 import { ProfilePhotoDialog } from '@/features/auth/ProfilePhotoDialog'
 import { Avatar } from '@/shared/ui/Avatar'
-import { IconChevron, IconCoins, IconLogout, IconPlay, IconSliders, IconBrush, IconUser } from '@/shared/ui/icons'
+import { IconChevron, IconCoins, IconLogout, IconPlay, IconSliders, IconBrush, IconStore, IconUser } from '@/shared/ui/icons'
 import { avatarUrl } from '@/shared/supabase/profileAvatars'
+import { useCountUp } from '@/features/game/hooks/useCountUp'
 import { PrefsMenu } from './PrefsMenu'
 import styles from './AppHeader.module.css'
 
-export function AppHeader() {
+export function AppHeader({ coins }: { coins?: number } = {}) {
   // a room is part of "Jugar"
   const inRoom = !!useMatch('/sala/:roomId')
   const profile = useSessionStore((s) => s.profile)
+  const [balance, setBalance] = useState<number>()
+  const userId = profile?.id
+  useEffect(() => {
+    if (!userId || coins !== undefined) return
+    let active = true
+    setBalance(undefined)
+    void cosmeticsService.balance(userId).then(value => {
+      if (active) setBalance(value)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [userId, coins])
+  const amount = coins ?? balance
   const [editingProfile, setEditingProfile] = useState(false)
   const avatarSrc = avatarUrl(profile?.id, profile?.avatar_version)
   const tab = ({ isActive }: { isActive: boolean }) => (isActive ? `${styles.tab} ${styles.active}` : styles.tab)
@@ -34,6 +48,9 @@ export function AppHeader() {
         <NavLink to="/fichas" className={tab} viewTransition>
           {({ isActive }) => <>{isActive && <span className={styles.pill} />}<IconBrush /><span>Cosméticos</span></>}
         </NavLink>
+        <NavLink to="/tienda" className={tab} viewTransition>
+          {({ isActive }) => <>{isActive && <span className={styles.pill} />}<IconStore /><span>Tienda</span></>}
+        </NavLink>
         <button type="button" className={`${styles.tab} ${styles.prefsTab}`} popoverTarget="prefs-menu">
           <IconSliders /><span>Ajustes</span>
         </button>
@@ -42,8 +59,7 @@ export function AppHeader() {
 
       <div className={styles.right}>
         {profile && (<>
-          {/* shortcut: fixed at 0 because coins do not exist yet, read the balance from the profile when they do */}
-          <span className={styles.coins} role="img" aria-label="0 monedas, disponibles próximamente" title="Monedas: próximamente"><IconCoins size={18} />0</span>
+          {amount !== undefined && <Coins amount={amount} />}
           <button type="button" className={styles.userBtn} popoverTarget="user-menu" aria-label={`Menú de ${profile.username}`}>
             <Avatar name={profile.username} src={avatarSrc} size={30} />
             <span className={styles.user}>{profile.username}</span>
@@ -70,6 +86,23 @@ export function AppHeader() {
         </>)}
       </div>
     </header>
+  )
+}
+
+/** Counts to the new balance; the key replays a bump, red when coins were spent. */
+function Coins({ amount }: { amount: number }) {
+  const shown = useCountUp(amount, 700)
+  const [last, setLast] = useState(amount)
+  const [bump, setBump] = useState<{ n: number; dir: string }>({ n: 0, dir: '' })
+  if (amount !== last) {
+    setBump(b => ({ n: b.n + 1, dir: amount < last ? 'down' : 'up' }))
+    setLast(amount)
+  }
+  return (
+    <span className={styles.coins} aria-label={`${amount} monedas`}>
+      <IconCoins size={18} />
+      <span key={bump.n} className={styles.coinValue} data-bump={bump.dir || undefined}>{shown.toLocaleString('es-DO')}</span>
+    </span>
   )
 }
 

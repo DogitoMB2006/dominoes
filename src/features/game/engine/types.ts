@@ -35,6 +35,8 @@ export interface HandResult {
   hands: TileCode[][]
   sums: number[]
   matchOver: boolean
+  /** coins each seat earned when the match ended, indexed by seat */
+  coins?: number[]
 }
 
 export type GameEvent =

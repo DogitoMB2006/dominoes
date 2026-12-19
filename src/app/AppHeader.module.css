@@ -82,6 +82,13 @@
 .right { flex: 1 1 0; display: flex; justify-content: flex-end; align-items: center; gap: var(--s-2); }
 .coins { display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s-2); font-size: var(--text-sm); font-weight: 600; color: var(--text-1); }
 .coins svg { color: var(--brass); }
+.coinValue { display: inline-block; min-width: 3ch; font-variant-numeric: tabular-nums; }
+.coinValue[data-bump] { animation: coin-bump 520ms var(--ease-spring); }
+.coinValue[data-bump='down'] { animation-name: coin-spend; }
+@keyframes coin-bump { 30% { transform: scale(1.22); color: var(--brass-strong); } }
+@keyframes coin-spend { 30% { transform: scale(0.9); color: var(--danger); } }
+:root[data-motion='reduced'] .coinValue[data-bump] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .coinValue[data-bump] { animation: none; } }
 .userBtn {
   anchor-name: --user;
   display: inline-flex;
