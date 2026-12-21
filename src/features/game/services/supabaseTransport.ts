@@ -33,6 +33,24 @@ export const supabaseTransport: GameTransport = {
     if (error) throw error
     return data === true
   },
+  async expireTurn(gameId) {
+    const { error } = await supabase.rpc('expire_turn', { p_game: gameId }).abortSignal(timeout())
+    if (error) throw error
+  },
+  async takeControl(gameId) {
+    const { data, error } = await supabase.rpc('take_control', { p_game: gameId }).abortSignal(timeout())
+    if (error) throw error
+    return data as GameDelta
+  },
+  async savedResult() {
+    const { data, error } = await supabase.from('match_results').select('result').maybeSingle()
+    if (error) throw error
+    return (data?.result as GameSnapshot | undefined) ?? null
+  },
+  async clearResult(gameId) {
+    const { error } = await supabase.from('match_results').delete().eq('game_id', gameId)
+    if (error) throw error
+  },
   async stopWatching(roomId) {
     const { error } = await supabase.rpc('leave_room', { p_room: roomId })
     if (error) throw error

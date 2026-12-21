@@ -16,12 +16,14 @@ interface Props {
   canTake: boolean
   busy: boolean
   onTake: () => void
+  /** only for the host, on somebody else */
+  onRemove?: () => void
 }
 
 // Fixed compass for the lobby view: 0 south, 1 east, 2 north, 3 west (1v1 uses south/north, 1v1v1 south/east/west).
 const POS = { '2v2': ['s', 'e', 'n', 'w'], '1v1': ['s', 'n'], '1v1v1': ['s', 'e', 'w'] } as const
 
-export function SeatSpot({ seat, mode, occupant, isMe, isHost, canTake, busy, onTake }: Props) {
+export function SeatSpot({ seat, mode, occupant, isMe, isHost, canTake, busy, onTake, onRemove }: Props) {
   const myProfile = useSessionStore((s) => isMe ? s.profile : null)
   const pos = POS[mode][seat]
   const team = sideOf(seat, playersOf(mode))
@@ -41,6 +43,11 @@ export function SeatSpot({ seat, mode, occupant, isMe, isHost, canTake, busy, on
       <span className={styles.ripple} aria-hidden />
       <span className={styles.chip}>
         <Avatar name={name} ring={ring} size={56} src={avatarUrl(occupant.user_id, myProfile?.avatar_version ?? occupant.profile?.avatar_version)} />
+        {onRemove && (
+          <button type="button" className={styles.remove} onClick={onRemove} aria-label={`Quitar a ${name} de la mesa`}>
+            <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+          </button>
+        )}
       </span>
       {/* a domino: the name on one half, the state on the other, blank until the player is ready */}
       <span className={styles.plate}>

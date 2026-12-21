@@ -6,6 +6,7 @@ import type { HandResult } from '../engine/types'
 import { useGameStore } from '../stores/gameStore'
 import { useViewStore } from '../stores/viewStore'
 import { dealNextHand } from '../services/gameSession'
+import { useSecondsLeft } from '../hooks/useSecondsLeft'
 import { useCountUp } from '../hooks/useCountUp'
 import { MatchResult } from './MatchResult'
 import styles from './HandSummary.module.css'
@@ -22,6 +23,7 @@ export function HandSummary() {
   const [dealing, setDealing] = useState(false)
   const result = snap?.lastHand
   const points = useCountUp(visible && result ? result.points : 0, 1100)
+  const seconds = useSecondsLeft(visible && snap?.status === 'hand_over')
   if (!visible || !snap || !result) return null
   if (snap.status === 'finished') return <MatchResult snap={snap} result={result} />
 
@@ -72,12 +74,13 @@ export function HandSummary() {
 
         <div className={styles.actions}>
           {watching ? (
-            <p className={styles.sub}>Esperando la siguiente mano</p>
-          ) : (
+            <p className={styles.sub}>Siguiente mano{seconds !== null && <span className={styles.countdown}> en {seconds} s</span>}</p>
+          ) : (<>
             <Button size="lg" loading={dealing} onClick={async () => { setDealing(true); await dealNextHand(); setDealing(false) }}>
               Repartir la siguiente
             </Button>
-          )}
+            {seconds !== null && <p className={styles.countdown}>Se reparte sola en {seconds} s</p>}
+          </>)}
         </div>
       </section>
     </div>

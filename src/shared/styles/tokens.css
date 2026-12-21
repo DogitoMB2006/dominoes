@@ -42,6 +42,8 @@
   --felt-line: oklch(0.62 0.05 156 / 0.4);
   --rail: oklch(0.35 0.07 44);
   --turn: oklch(0.87 0.075 165);
+  /* last seconds of a turn: fired clay, redder than the --team-1 ring it runs around */
+  --hurry: oklch(0.67 0.12 33);
 
   /* Tile skin (overridden per tile by cosmetics/tile-skins) */
   --tile-face: oklch(0.94 0.025 85);

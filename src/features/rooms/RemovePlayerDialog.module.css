@@ -1,0 +1,4 @@
+/* a 20-letter name still fits a phone */
+.dialog.dialog header[data-hero] h2 { font-size: clamp(1.15rem, 5.4vw, var(--text-xl)); overflow-wrap: anywhere; }
+.actions { display: grid; gap: var(--s-2); }
+.actions .out { color: var(--danger); }

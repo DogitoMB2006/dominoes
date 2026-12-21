@@ -8,7 +8,7 @@ import { tableThemeSync, tableThemeVars } from '@/features/cosmetics/registry'
 import { visualPosition } from './engine/rules'
 import { useGameStore } from './stores/gameStore'
 import { useViewStore } from './stores/viewStore'
-import { forfeitMatch, startSession, stopWatching } from './services/gameSession'
+import { forfeitMatch, startSession, stopWatching, takeControl } from './services/gameSession'
 import { Board } from './board/Board'
 import { Hand } from './tiles/Hand'
 import { PlayerSeat } from './components/PlayerSeat'
@@ -37,6 +37,7 @@ export function GamePageBody() {
   const roomCode = useGameStore((s) => s.snap?.room.code)
   const themeId = useGameStore((s) => s.snap?.room.themeId)
   const choosing = useViewStore((s) => s.endChoice !== null)
+  const away = useGameStore((s) => !!s.snap && s.snap.status === 'playing' && s.snap.mySeat !== null && s.snap.away.includes(s.snap.mySeat))
   const themeStyle = useMemo(() => tableThemeVars(tableThemeSync(themeId)), [themeId])
   const navigate = useNavigate()
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -111,8 +112,8 @@ export function GamePageBody() {
         <div className={styles.mySeat}>
           <PlayerSeat seat={mySeat} position={0} />
         </div>
-        <p className={styles.choose} data-show={choosing || watching || undefined} aria-live="polite">
-          {watching ? 'Estás de espectador' : choosing ? 'Elige en qué punta va: toca uno de los círculos' : ''}
+        <p className={styles.choose} data-show={choosing || watching || away || undefined} data-away={away || undefined} aria-live="polite">
+          {away ? <Button onClick={() => void takeControl()}>Volver a jugar</Button> : watching ? 'Estás de espectador' : choosing ? 'Elige en qué punta va: toca uno de los círculos' : ''}
         </p>
         {watching ? <span /> : <Hand />}
       </footer>

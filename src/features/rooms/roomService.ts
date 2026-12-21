@@ -25,7 +25,7 @@ export interface Room {
   current_game_id: string | null
 }
 
-type RoomEvent = { type: 'seats' } | { type: 'closed' } | { type: 'started'; gameId: string }
+type RoomEvent = { type: 'seats' } | { type: 'closed' } | { type: 'removed'; userId: string } | { type: 'started'; gameId: string }
 
 async function rpc(fn: string, args: Record<string, unknown>) {
   const { error } = await supabase.rpc(fn, args)
@@ -51,6 +51,8 @@ export const roomService = {
     rpc('update_room', { p_room: roomId, p_mode: mode, p_visibility: visibility, p_rules: rules }),
   leave: (roomId: string) => rpc('leave_room', { p_room: roomId }),
   disband: (roomId: string) => rpc('disband_room', { p_room: roomId }),
+  /** Host only: up to the stands (`watch`) or out of the room. */
+  remove: (roomId: string, userId: string, watch: boolean) => rpc('remove_player', { p_room: roomId, p_user: userId, p_watch: watch }),
   async start(roomId: string) {
     const { data, error } = await supabase.rpc('start_match', { p_room: roomId })
     if (error) throw error

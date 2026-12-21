@@ -7,6 +7,7 @@ import { toast } from '@/shared/ui/toast'
 import { useUserId } from '@/features/auth/sessionStore'
 import type { RoomMode } from '@/features/game/engine/types'
 import { type IconProps, IconDuel, IconGrid, IconHash, IconPairs, IconPeople, IconPlus, IconRefresh, IconTrio } from '@/shared/ui/icons'
+import { gameTransport } from '@/features/game/services'
 import { lobbyService, type LobbyRoom } from './lobbyService'
 import { CreateRoomDialog } from './CreateRoomDialog'
 import { RoomRow } from './RoomRow'
@@ -64,9 +65,14 @@ export function LobbyPage() {
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    void lobbyService.myActiveRoom(userId).then((roomId) => {
+    void Promise.all([
+      lobbyService.myActiveRoom(userId),
+      gameTransport.savedResult().catch(() => null),
+    ]).then(([roomId, result]) => {
       if (cancelled) return
-      if (roomId) navigate(`/sala/${roomId}`, { replace: true })
+      // a match that ended without them: its final screen comes first
+      if (result && (!roomId || roomId === result.room.id)) navigate(`/partida/${result.id}`, { replace: true })
+      else if (roomId) navigate(`/sala/${roomId}`, { replace: true })
       else setCheckedUserId(userId)
     }).catch((err) => {
       if (cancelled) return

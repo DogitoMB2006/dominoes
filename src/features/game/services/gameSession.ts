@@ -16,6 +16,14 @@ let syncing: Promise<void> | null = null
 let lastHeard = 0
 // shortcut: polls a snapshot after 15 s of silence, fine for a few tables per client; upgrade to a server heartbeat if load grows.
 const SILENCE_MS = 15_000
+/** the player just opened or came back to the table: take the seat back from the server */
+let returning = false
+
+/** Seen on screen, so the lobby must not show it again. */
+function resultSeen(gameId: string) {
+  // hidden: keep it for when the player looks
+  if (document.visibilityState === 'visible') void gameTransport.clearResult(gameId).catch(() => {})
+}
 
 function adoptSnapshot(s: GameSnapshot) {
   const prev = useGameStore.getState().snap
@@ -33,6 +41,9 @@ function adoptSnapshot(s: GameSnapshot) {
     ...(newHand || forfeited ? { boardMood: 'normal', endChoice: null } : {}),
   })
   if (newHand && prev) sfx.play('deal')
+  if (s.status === 'finished') resultSeen(s.id)
+  else if (returning && s.mySeat !== null && s.away.includes(s.mySeat)) void takeControl()
+  returning = false
 }
 
 function resync(gameId: string) {
@@ -40,11 +51,15 @@ function resync(gameId: string) {
   const request = gameTransport
     .snapshot(gameId)
     .then((s) => { if (current === gameId) adoptSnapshot(s) })
-    .catch((err) => {
+    .catch(async (err) => {
       if (current !== gameId) return
       const code = errorCode(err)
       if (code === 'not_a_player' || code === 'game_not_found') {
-        if (!useGameStore.getState().snap) useGameStore.setState({ unavailable: true })
+        // the room closed after the match ended: its result was kept
+        const saved = await gameTransport.savedResult().catch(() => null)
+        if (current !== gameId) return
+        if (saved?.id === gameId) adoptSnapshot(saved)
+        else if (useGameStore.getState().snap?.status !== 'finished') useGameStore.setState({ unavailable: true })
         return
       }
       toast(errorMessage(err), 'error')
@@ -72,12 +87,18 @@ function handleDelta(gameId: string, d: GameDelta) {
   }
   const result = applyDelta(d)
   if (result === 'ignored') return
+  if (result === 'clock') {
+    // my seat may have been taken away by the host, which only the server can tell
+    if (snap.mySeat !== null && d.away.includes(snap.mySeat)) void resync(gameId)
+    return
+  }
   if (result === 'resync') {
     // An in-flight snapshot may have started before this delta committed.
     if (syncing) void syncing.then(() => { if (current === gameId) void resync(gameId) })
     else void resync(gameId)
     return
   }
+  if (d.status === 'finished') resultSeen(gameId)
   if (d.ev.some((e) => e.k === 'hand_end' && e.reason === 'forfeit')) {
     clearTimeline()
     useViewStore.setState({ summaryVisible: true, displayTurn: null, endChoice: null, inFlight: null, boardMood: 'normal' })
@@ -99,13 +120,18 @@ export async function warmSession(gameId: string) {
 
 export function startSession(gameId: string) {
   current = gameId
+  returning = true
   if (warm?.snap.id === gameId && Date.now() - warm.at < 5_000) adoptSnapshot(warm.snap)
   void resync(gameId)
   const unsubscribe = gameTransport.subscribe(gameId, {
     onDelta: (d) => handleDelta(gameId, d),
-    onSubscribed: () => void resync(gameId),
+    onSubscribed: () => { returning = true; void resync(gameId) },
   })
-  const onVisible = () => document.visibilityState === 'visible' && void resync(gameId)
+  const onVisible = () => {
+    if (document.visibilityState !== 'visible') return
+    returning = true
+    void resync(gameId)
+  }
   document.addEventListener('visibilitychange', onVisible)
   // a dropped broadcast or a dead socket would otherwise freeze the table forever
   lastHeard = Date.now()
@@ -114,15 +140,41 @@ export function startSession(gameId: string) {
     if (status === 'finished' || document.visibilityState !== 'visible') return
     if (Date.now() - lastHeard > SILENCE_MS) void resync(gameId)
   }, 5_000)
+  let nudgedAt = 0
+  const clock = setInterval(() => {
+    const { endsAt, snap } = useGameStore.getState()
+    if (endsAt === null || !snap || snap.status === 'finished') return
+    // the server allows 1.5 s of grace after zero; a lost request is asked again
+    if (Date.now() < endsAt + 1_600 || Date.now() < nudgedAt + 3_000) return
+    nudgedAt = Date.now()
+    void gameTransport.expireTurn(gameId).catch(() => {})
+  }, 400)
   return () => {
     current = null
     syncing = null
     clearInterval(watchdog)
+    clearInterval(clock)
     unsubscribe()
     document.removeEventListener('visibilitychange', onVisible)
     clearTimeline()
     clearGame()
     resetView()
+  }
+}
+
+export async function refreshTable() {
+  if (current) await resync(current)
+}
+
+/** Back in the seat the server was playing for. */
+export async function takeControl() {
+  const gameId = current
+  if (!gameId) return
+  try {
+    handleDelta(gameId, await gameTransport.takeControl(gameId))
+  } catch {
+    // a lost seat or a dead connection: the snapshot tells which
+    void resync(gameId)
   }
 }
 

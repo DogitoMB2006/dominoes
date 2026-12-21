@@ -60,7 +60,7 @@
 /* stays in sight when a short window makes the list scroll */
 .actions {
   position: sticky; bottom: calc(var(--pad) * -1); z-index: 1;
-  display: grid;
+  display: grid; gap: var(--s-2);
   margin-bottom: calc(var(--pad) * -1);
   padding-bottom: var(--pad);
   background: inherit;
@@ -76,3 +76,4 @@
   .points { font-size: var(--text-lg); }
   .handRow { gap: var(--s-2); padding: var(--s-1) var(--s-3); }
 }
+.countdown { text-align: center; color: var(--text-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }

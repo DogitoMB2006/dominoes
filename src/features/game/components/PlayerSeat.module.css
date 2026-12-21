@@ -6,19 +6,52 @@
 .who { display: flex; align-items: center; gap: var(--s-3); }
 .seat[data-pos='1'] .who, .seat[data-pos='3'] .who { flex-direction: column; text-align: center; gap: 6px; }
 .avatarWrap { position: relative; display: grid; place-items: center; border-radius: 50%; }
-.turnRing {
+/* the turn clock: an ivory line around the avatar that runs out */
+.clock {
   position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  background: conic-gradient(var(--turn), color-mix(in oklab, var(--turn) 18%, transparent) 65%, var(--turn));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  inset: -7px;
+  width: calc(100% + 14px);
+  height: calc(100% + 14px);
+  rotate: -90deg;
+  fill: none;
+  stroke: oklch(1 0 0 / 0.13);
+  stroke-width: 5.5;
   opacity: 0;
-  transform: scale(0.85);
-  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-spring);
+  transform: scale(0.88);
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+  pointer-events: none;
 }
-.seat[data-turn] .turnRing { opacity: 1; transform: none; animation: sweep 2.4s linear infinite; }
-@keyframes sweep { to { rotate: 360deg; } }
-:root[data-motion='reduced'] .seat[data-turn] .turnRing { animation: none; }
+.seat[data-turn] .clock { opacity: 1; transform: none; }
+.left {
+  stroke: var(--clock);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 1s linear, stroke 900ms var(--ease-in-out);
+}
+.seat { --clock: var(--accent-fill); }
+.seat[data-hurry] { --clock: var(--hurry); }
+:root[data-motion='reduced'] .left { transition: none; }
+@media (prefers-reduced-motion: reduce) { .left { transition: none; } }
+/* the ring's own colour already says whose turn it is; an absent player steps back */
+.seat[data-away] .avatarWrap > :not(.remove) { opacity: 0.5; }
+
+.remove {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  display: grid; place-items: center;
+  width: 22px; height: 22px;
+  padding: 0;
+  border: 2px solid var(--ink-950);
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  touch-action: manipulation;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+/* finger-sized, without a bigger dot */
+.remove::after { content: ''; position: absolute; inset: -13px; }
+.remove:active { transform: scale(0.9); }
 
 .meta { display: grid; min-width: 0; }
 .name {
@@ -27,7 +60,9 @@
   font-weight: 600; font-size: var(--text-sm);
 }
 .status { font-size: var(--text-xs); color: var(--text-3); min-width: 9ch; transition: color var(--dur-2); }
-.seat[data-turn] .status { color: var(--turn); }
+.seat[data-turn]:not([data-away]) .status { color: var(--clock); transition-duration: 900ms; }
+.verb:not(:last-child)::after { content: ' · '; white-space: pre; }
+.seconds { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .fan { display: flex; gap: 3px; }
 .seat[data-pos='1'] .fan, .seat[data-pos='3'] .fan { flex-direction: column; }
@@ -53,7 +88,7 @@
   .seat[data-pos] .fan { flex-direction: row; }
   .seat[data-pos] .back { width: 9px; height: 18px; }
   .avatarWrap { flex: none; }
-  .turnRing { inset: -4px; }
+  .clock { inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); stroke-width: 6.5; }
 }
 /* upright phone: the tiles go under the name, so two or three rivals share one row */
 @media (max-width: 720px) and (min-height: 521px) {
@@ -67,6 +102,8 @@
   .seat:not([data-pos='0']) .avatarWrap { grid-row: span 2; }
   .seat:not([data-pos='0']) .meta { line-height: 1.25; }
   .seat:not([data-pos='0']) .status { min-width: min(9ch, 100%); white-space: nowrap; }
+  /* three rivals share the row: the seconds are enough */
+  .seat:not([data-pos='0']) .verb:not(:last-child) { display: none; }
   .seat[data-pos] .fan { gap: 2px; min-height: 12px; }
   .seat[data-pos] .back { width: 7px; height: 12px; border-radius: 2px; }
 }

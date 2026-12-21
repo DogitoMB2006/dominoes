@@ -13,6 +13,7 @@ import { lobbyService } from '@/features/lobby/lobbyService'
 import { IconDie, IconDuel, IconGlobe, IconKey, IconLink, IconLogout, IconPairs, IconPlayTri, IconRun, IconScale, IconSliders, IconTrash, IconTrio, IconTrophy } from '@/shared/ui/icons'
 import { roomService, type Room, type RoomSeat, type Spectator } from './roomService'
 import { SeatSpot } from './SeatSpot'
+import { RemovePlayerDialog } from './RemovePlayerDialog'
 import { playersOf } from '@/features/game/engine/rules'
 import salon from './salon.webp'
 import styles from './RoomPage.module.css'
@@ -42,6 +43,7 @@ export function RoomPage() {
   const [confirmDisband, setConfirmDisband] = useState(false)
   // `n` remounts the dialog on each opening, so it starts from the room as it is now
   const [edit, setEdit] = useState({ open: false, n: 0 })
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null)
   const [lifting, setLifting] = useState(false)
   // the server broadcast and our own reload can both announce the same start
   const starting = useRef(false)
@@ -104,11 +106,14 @@ export function RoomPage() {
       (e) => {
         if (e.type === 'started') void enterMatch(e.gameId)
         else if (e.type === 'closed') navigate('/', { replace: true, viewTransition: true })
-        else void load()
+        else if (e.type === 'removed' && e.userId === userId) {
+          toast('El anfitrión te sacó de la mesa.')
+          navigate('/', { replace: true, viewTransition: true })
+        } else void load()
       },
       () => void load(),
     )
-  }, [isInside, roomId, load, navigate, enterMatch])
+  }, [isInside, roomId, userId, load, navigate, enterMatch])
 
   async function act(key: string, fn: () => Promise<unknown>) {
     setBusy(key)
@@ -203,6 +208,7 @@ export function RoomPage() {
                 isHost={occupant?.user_id === room.host_id}
                 canTake={!!me && !occupant && room.status === 'waiting'}
                 busy={busy === `seat-${seat}`}
+                onRemove={isHost && occupant && occupant.user_id !== userId ? () => setRemoving({ id: occupant.user_id, name: occupant.profile?.username ?? 'Jugador' }) : undefined}
                 onTake={() => void act(`seat-${seat}`, () => roomService.takeSeat(room.id, seat))}
               />
             )
@@ -286,6 +292,7 @@ export function RoomPage() {
       {isHost && edit.n > 0 && (
         <CreateRoomDialog key={edit.n} open={edit.open} room={room} seated={seats.length} onSaved={() => void load()} onClose={() => setEdit((e) => ({ ...e, open: false }))} />
       )}
+      {removing && <RemovePlayerDialog roomId={room.id} player={removing} onClose={() => setRemoving(null)} onDone={load} />}
       <ExitDialog
         open={confirmDisband}
         title="¿Cerrar la mesa?"

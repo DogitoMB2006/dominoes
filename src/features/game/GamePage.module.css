@@ -180,6 +180,8 @@
   pointer-events: none;
 }
 .choose[data-show] { opacity: 1; transform: translate(-50%, 0); }
+/* the server is playing for me: the way back sits right over my tiles */
+.choose[data-away] { top: calc(var(--s-7) * -1); padding: 0; background: none; pointer-events: auto; }
 
 /* The felt owns the flexible row in both table modes. */
 .page[data-players='2'] .table { grid-template: 'north' auto 'felt' minmax(0, 1fr) / minmax(0, 1fr); }

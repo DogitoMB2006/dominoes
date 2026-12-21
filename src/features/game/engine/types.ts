@@ -59,6 +59,10 @@ export interface GameDelta {
   status: GameStatus
   ends: [number | null, number | null]
   duplicate?: boolean
+  /** milliseconds left for this turn, or until the next hand deals itself */
+  left: number | null
+  /** seats the server is playing for */
+  away: Seat[]
 }
 
 export interface SeatInfo {
@@ -67,6 +71,8 @@ export interface SeatInfo {
   username: string
   equipped: Record<string, string>
   avatarVersion?: string | null
+  /** the host took them out; the server finishes the match for that seat */
+  gone?: boolean
 }
 
 export interface GameSnapshot {
@@ -84,6 +90,8 @@ export interface GameSnapshot {
   scores: number[]
   winnerTeam: number | null
   lastHand: HandResult | null
+  left: number | null
+  away: Seat[]
   /** null while spectating */
   mySeat: Seat | null
   myTiles: TileCode[]

@@ -150,6 +150,24 @@
   76% { transform: translateY(-7px) scale(1.04, 0.98); }
   100% { transform: none; filter: none; }
 }
+/* host only: frees that seat */
+.remove {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  display: grid; place-items: center;
+  width: 24px; height: 24px;
+  padding: 0;
+  border: 1px solid var(--ink-500);
+  border-radius: 50%;
+  background: var(--ink-950);
+  color: var(--text-1);
+  touch-action: manipulation;
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2);
+}
+.remove::after { content: ''; position: absolute; inset: -11px; }
+.remove:active { transform: scale(0.9); background: var(--ink-700); }
+@media (hover: hover) and (pointer: fine) { .remove:hover { background: var(--ink-700); } }
 .ripple {
   position: absolute;
   top: calc(var(--disc) * 0.42);
