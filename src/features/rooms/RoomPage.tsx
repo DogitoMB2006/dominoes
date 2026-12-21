@@ -10,7 +10,7 @@ import { motionReduced } from '@/shared/prefs/prefsStore'
 import { useUserId } from '@/features/auth/sessionStore'
 import { CreateRoomDialog } from '@/features/lobby/CreateRoomDialog'
 import { lobbyService } from '@/features/lobby/lobbyService'
-import { IconDie, IconDuel, IconLink, IconLock, IconLogout, IconPairs, IconPlayTri, IconRun, IconScale, IconSliders, IconTrash, IconTrio, IconTrophy } from '@/shared/ui/icons'
+import { IconDie, IconDuel, IconGlobe, IconKey, IconLink, IconLogout, IconPairs, IconPlayTri, IconRun, IconScale, IconSliders, IconTrash, IconTrio, IconTrophy } from '@/shared/ui/icons'
 import { roomService, type Room, type RoomSeat, type Spectator } from './roomService'
 import { SeatSpot } from './SeatSpot'
 import { playersOf } from '@/features/game/engine/rules'
@@ -143,6 +143,10 @@ export function RoomPage() {
   const canStart = isHost && full && othersReady && room.status !== 'playing'
   const waitingOn = !full ? `Faltan ${capacity - seats.length}` : !othersReady ? 'Esperando a que todos estén listos' : null
 
+  const status = waitingOn ?? (isHost ? 'Todo listo. Reparte cuando quieras.' : null)
+  // the ivory button is always the next useful step: fill the table first, then play
+  const inviteNext = !!me && !full && (isHost || me.ready)
+
   const { title, detail, Icon } = MODE[room.mode]
 
   async function copy(what: 'code' | 'link', text: string) {
@@ -218,13 +222,16 @@ export function RoomPage() {
             </button>
           </header>
 
+          <dl className={styles.facts}>
+            <Rule label="Puntos" icon={<IconTrophy />} value={String(room.rules.target)} />
+            <Rule label="Acceso" icon={room.visibility === 'public' ? <IconGlobe /> : <IconKey />} value={room.visibility === 'public' ? 'Pública' : 'Con código'} />
+          </dl>
+
           <div className={styles.rules}>
             <dl>
-              <Rule label="Partida a" icon={<IconTrophy />} value={`${room.rules.target} puntos`} />
-              <Rule label="Tranca" icon={<IconScale />} value={`Gana la menor ${room.rules.tranca === 'team' ? 'pareja' : 'mano'}`} />
-              <Rule label="Capicúa" icon={<IconDie />} value={room.rules.capicua ? `+${room.rules.capicua}` : 'No cuenta'} />
-              <Rule label="Pase corrido" icon={<IconRun />} value={room.rules.paseCorrido ? `+${room.rules.paseCorrido}` : 'No cuenta'} />
-              <Rule label="Acceso" icon={<IconLock />} value={room.visibility === 'public' ? 'Pública' : 'Solo con código'} />
+              <Rule label="Tranca" icon={<IconScale />} value={room.rules.tranca === 'team' ? 'Menor pareja' : 'Menor mano'} />
+              <Rule label="Capicúa" icon={<IconDie />} value={room.rules.capicua ? `+${room.rules.capicua}` : 'No'} />
+              <Rule label="Pase corrido" icon={<IconRun />} value={room.rules.paseCorrido ? `+${room.rules.paseCorrido}` : 'No'} />
             </dl>
             {isHost && room.status !== 'playing' && (
               <button type="button" className={styles.edit} onClick={() => setEdit((e) => ({ open: true, n: e.n + 1 }))}><IconSliders />Editar mesa</button>
@@ -232,22 +239,31 @@ export function RoomPage() {
           </div>
 
           <div className={styles.cta}>
+            {status && (
+              <p className={styles.status}>
+                <span className={styles.pips} aria-hidden>
+                  {Array.from({ length: capacity }, (_, seat) => {
+                    const s = seats.find((x) => x.seat === seat)
+                    return <i key={seat} data-state={!s ? undefined : s.ready || s.user_id === room.host_id ? 'ready' : 'seated'} />
+                  })}
+                </span>
+                <span aria-live="polite">{status}</span>
+              </p>
+            )}
             {!me ? (watching && !canSit ? (
-              <p className={styles.waiting} aria-live="polite">Estás de espectador. Podrás sentarte cuando alguien salga de la mesa.</p>
+              <p className={styles.hint} aria-live="polite">Estás de espectador. Podrás sentarte cuando alguien salga de la mesa.</p>
             ) : (
-              <Button size="lg" className={styles.play} loading={busy === 'join'} onClick={() => void act('join', () => lobbyService.joinRoom(room.code))}>{canSit ? 'Sentarme en esta mesa' : 'Espectear'}</Button>
+              <Button size="lg" loading={busy === 'join'} onClick={() => void act('join', () => lobbyService.joinRoom(room.code))}>{canSit ? 'Sentarme en esta mesa' : 'Espectear'}</Button>
             )) : isHost ? (
-              <Button size="lg" className={styles.play} disabled={!canStart} loading={busy === 'start'} onClick={() => void act('start', () => roomService.start(room.id))}>
+              <Button size="lg" variant={canStart ? 'primary' : 'quiet'} disabled={!canStart} loading={busy === 'start'} onClick={() => void act('start', () => roomService.start(room.id))}>
                 <IconPlayTri />{room.status === 'finished' ? 'Revancha' : 'Empezar partida'}
               </Button>
             ) : (
-              <Button size="lg" className={me.ready ? undefined : styles.play} variant={me.ready ? 'quiet' : 'primary'} loading={busy === 'ready'} onClick={() => void act('ready', () => roomService.setReady(room.id, !me.ready))}>
+              <Button size="lg" variant={me.ready ? 'quiet' : 'primary'} loading={busy === 'ready'} onClick={() => void act('ready', () => roomService.setReady(room.id, !me.ready))}>
                 {me.ready ? 'Ya no estoy listo' : 'Estoy listo'}
               </Button>
             )}
-            {waitingOn && <p className={styles.waiting} aria-live="polite">{waitingOn}</p>}
-            {isHost && !waitingOn && <p className={styles.waiting}>Todo listo. Reparte cuando quieras.</p>}
-            <Button variant="quiet" onClick={() => void invite()}><IconLink /><span aria-live="polite">{copied === 'link' ? 'Enlace copiado' : nativeApp && !publicAppUrl ? 'Compartir código' : 'Invitar por enlace'}</span></Button>
+            <Button size="lg" variant={inviteNext ? 'primary' : 'quiet'} onClick={() => void invite()}><IconLink /><span aria-live="polite">{copied === 'link' ? 'Enlace copiado' : nativeApp && !publicAppUrl ? 'Compartir código' : 'Invitar por enlace'}</span></Button>
           </div>
 
           {room.mode === '2v2' && me && !full && room.status === 'waiting' && <p className={styles.hint}>Toca un asiento libre para cambiarte de pareja.</p>}

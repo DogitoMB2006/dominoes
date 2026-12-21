@@ -5,7 +5,7 @@ import { equipTileSkin, useSessionStore } from '@/features/auth/sessionStore'
 import { errorMessage } from '@/shared/supabase/errors'
 import { motionReduced } from '@/shared/prefs/prefsStore'
 import { Button } from '@/shared/ui/Button'
-import { IconCheck, IconCoins, IconCrown, IconRefresh } from '@/shared/ui/icons'
+import { IconCheck, IconCoins, IconRefresh } from '@/shared/ui/icons'
 import { toast } from '@/shared/ui/toast'
 import { cosmeticsService, type Offer, type Shop, type ShopAction } from './cosmeticsService'
 import { DEFAULT_COSMETICS, tileSkinVars } from './registry'
@@ -157,15 +157,15 @@ export function SkinShop({ onBalance, onSelect }: Props) {
                 </div>
                 <h2 className={styles.offerName}>{item.name}</h2>
                 {item.owned
-                  ? <button type="button" className={styles.owned} onClick={() => onSelect(item.id)}
+                  ? <Button type="button" variant="quiet" onClick={() => onSelect(item.id)}
                       aria-label={`${item.name} ya está en tu colección. Ver`}>
                       <IconCheck size={18} />En colección
-                    </button>
-                  : <button type="button" className={styles.gold} disabled={busy || shop.coins < item.price}
+                    </Button>
+                  : <Button type="button" disabled={busy || shop.coins < item.price}
                       aria-label={`Comprar ${item.name} por ${item.price} monedas`}
                       onClick={() => void request('buy', shop.revision, item.id)}>
                       <Price value={item.price} />
-                    </button>}
+                    </Button>}
               </li>
             ))}
           </ul>
@@ -173,16 +173,16 @@ export function SkinShop({ onBalance, onSelect }: Props) {
           <section className={styles.banner} aria-labelledby="crate-title">
             <img src={CHEST} alt="" className={styles.bannerChest} draggable={false} />
             <div className={styles.bannerBody}>
-              <h2 id="crate-title"><IconCrown size={22} />Cofre de fichas</h2>
+              <h2 id="crate-title">Cofre de fichas</h2>
               <p>{available.length ? `${available.length} fichas por descubrir` : 'Ya las tienes todas'}</p>
               <div className={styles.actions}>
-                {!full && <button type="button" className={styles.gold} disabled={busy || shop.coins < shop.cratePrice}
+                {!full && <Button type="button" disabled={busy || shop.coins < shop.cratePrice}
                   aria-label={`Comprar cofre por ${shop.cratePrice} monedas`} onClick={buyCrate}>
                   <Price value={shop.cratePrice} />
-                </button>}
-                <button type="button" className={styles.ghost} onClick={() => setTab('Cofres')}>
+                </Button>}
+                <Button type="button" variant="quiet" onClick={() => setTab('Cofres')}>
                   Mis cofres<span className={styles.count}>{shop.crates}</span>
-                </button>
+                </Button>
               </div>
             </div>
             <div className={styles.bannerFan} aria-hidden>
@@ -197,7 +197,6 @@ export function SkinShop({ onBalance, onSelect }: Props) {
           <section className={styles.vault} aria-labelledby="vault-title">
             <h2 id="vault-title" className="visually-hidden">Mis cofres: {shop.crates}</h2>
             <div className={styles.hero} data-ready={canOpen || undefined}>
-              <span className={styles.halo} aria-hidden />
               <img src={CHEST} alt="" className={styles.heroChest} draggable={false} />
               <span className={styles.floor} aria-hidden />
               {shop.crates > 0 && <span className={styles.heroCount} key={shop.crates} aria-hidden>×{shop.crates}</span>}
@@ -208,13 +207,13 @@ export function SkinShop({ onBalance, onSelect }: Props) {
               {!left && <span className={styles.num} aria-hidden>{clock(slots[0]! - now)}</span>}
             </div>}
             <div className={styles.actions}>
-              {shop.crates > 0 && <button type="button" className={`${styles.gold} ${styles.big}`} disabled={busy || !canOpen}
-                onClick={() => void request('open', shop.revision)}>Abrir</button>}
-              {!full && <button type="button" className={shop.crates ? styles.ghost : `${styles.gold} ${styles.big}`}
+              {shop.crates > 0 && <Button type="button" size="lg" disabled={busy || !canOpen}
+                onClick={() => void request('open', shop.revision)}>Abrir</Button>}
+              {!full && <Button type="button" size="lg" variant={shop.crates ? 'quiet' : 'primary'}
                 disabled={busy || shop.coins < shop.cratePrice}
                 aria-label={`Comprar cofre por ${shop.cratePrice} monedas`} onClick={buyCrate}>
                 Comprar <Price value={shop.cratePrice} />
-              </button>}
+              </Button>}
             </div>
           </section>
 
@@ -322,7 +321,6 @@ function Reveal({ prize, pool, onClose }: { prize: Offer; pool: Offer[]; onClose
       </div>}
 
       {phase === 'won' && <div className={styles.prize} role="status">
-        <span className={styles.rays} aria-hidden />
         {Array.from({ length: 18 }, (_, i) => <span key={i} className={styles.burst} style={vars({ '--i': i })} aria-hidden />)}
         <div className={styles.prizeTiles} style={tileSkinVars(prize)} aria-hidden>
           <Tile a={6} b={6} pipShape={prize.pipShape} effect={prize.effect} className={styles.prizeTile} />
@@ -332,10 +330,10 @@ function Reveal({ prize, pool, onClose }: { prize: Offer; pool: Offer[]; onClose
         <p className={styles.prizeName}>{prize.name}</p>
         <div className={styles.actions}>
           {equipped === prize.id
-            ? <span className={styles.ghost}><IconCheck size={18} />Equipada</span>
-            : <button type="button" className={`${styles.gold} ${styles.big}`} disabled={equipping}
-                onClick={e => { e.stopPropagation(); void equip() }}>Equipar</button>}
-          <button type="button" className={styles.ghost} onClick={e => { e.stopPropagation(); ref.current?.close() }}>Listo</button>
+            ? <Button type="button" size="lg" disabled><IconCheck size={18} />Equipada</Button>
+            : <Button type="button" size="lg" loading={equipping}
+                onClick={e => { e.stopPropagation(); void equip() }}>Equipar</Button>}
+          <Button type="button" size="lg" variant="quiet" onClick={e => { e.stopPropagation(); ref.current?.close() }}>Listo</Button>
         </div>
       </div>}
 

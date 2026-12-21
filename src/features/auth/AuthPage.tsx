@@ -1,34 +1,49 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Field'
+import { IconEye, IconEyeOff } from '@/shared/ui/icons'
 import { errorMessage } from '@/shared/supabase/errors'
 import { BrandMark } from '@/app/AppHeader'
 import { Tile } from '@/features/game/tiles/Tile'
+import salon from '@/features/rooms/salon.webp'
+import { motionReduced } from '@/shared/prefs/prefsStore'
 import { authService } from './authService'
 import { useSessionStore } from './sessionStore'
 import styles from './AuthPage.module.css'
 
 type Mode = 'signin' | 'signup'
 
-// A short chain that drops onto the felt when the page opens.
-const HERO_TILES: Array<{ a: number; b: number; x: number; y: number; r: number }> = [
-  { a: 6, b: 6, x: 14, y: 30, r: -6 },
-  { a: 6, b: 4, x: 36, y: 16, r: 8 },
-  { a: 4, b: 1, x: 56, y: 38, r: -3 },
-  { a: 1, b: 1, x: 74, y: 22, r: 12 },
-]
+// Each chain reads the same from both ends: a capicúa. Switching tabs flips one into the other.
+const CHAINS: Record<Mode, Array<[number, number]>> = {
+  signin: [[6, 4], [4, 1], [1, 1], [1, 4], [4, 6]],
+  signup: [[5, 2], [2, 3], [3, 3], [3, 2], [2, 5]],
+}
+const MODES: Mode[] = ['signin', 'signup']
+// how long the view moves toward the table; matches .scene in the CSS
+const APPROACH_MS = 600
 
 export function AuthPage() {
   const signedIn = useSessionStore((s) => !!s.session)
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const [mode, setMode] = useState<Mode>('signin')
+  const signup = mode === 'signup'
+  const [showPassword, setShowPassword] = useState(false)
+  const [lit, setLit] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  if (signedIn) return <Navigate to={from} replace />
+  // busy stays on after a successful login, so the session arriving mid-submit means "walk to the table"
+  const leaving = signedIn && busy
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => void navigate(from, { replace: true, viewTransition: true }), motionReduced() ? 0 : APPROACH_MS)
+    return () => clearTimeout(timer)
+  }, [leaving, from, navigate])
+
+  if (signedIn && !busy) return <Navigate to={from} replace />
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -46,43 +61,50 @@ export function AuthPage() {
     try {
       if (mode === 'signin') {
         await authService.signIn(email, password)
-        navigate(from, { replace: true, viewTransition: true })
       } else {
         const { needsConfirmation } = await authService.signUp(email, password, String(form.get('username')).trim())
         if (needsConfirmation) {
           setNotice('Te enviamos un correo para confirmar la cuenta. Ábrelo y vuelve a entrar.')
           setMode('signin')
+          setBusy(false)
         }
       }
     } catch (err) {
       setError(errorMessage(err))
-    } finally {
       setBusy(false)
     }
   }
 
   return (
-    <main className={styles.page}>
-      <section className={styles.hero} aria-hidden>
-        <div className={styles.felt}>
-          {HERO_TILES.map((t, i) => (
-            <div
-              key={i}
-              className={styles.heroTile}
-              style={{ left: `${t.x}%`, top: `${t.y}%`, '--r': `${t.r}deg`, '--i': i } as React.CSSProperties}
-            >
-              <Tile a={t.a} b={t.b} />
-            </div>
-          ))}
+    <main className={styles.page} data-leaving={leaving || undefined}>
+      <div className={styles.hero} aria-hidden>
+        <div className={styles.scene} data-lit={lit || undefined}>
+          <div className={styles.salon}>
+            <img src={salon} alt="" width={1672} height={941} fetchPriority="high" onLoad={() => setLit(true)} onError={() => setLit(true)} />
+            <span className={styles.plainFelt} style={{ backgroundImage: `url(${salon})` }} />
+          </div>
+          <div className={styles.chain}>
+            {CHAINS.signin.map(([a, b], i) => (
+              <div key={i} className={styles.slot} data-double={a === b || undefined} style={{ '--i': i, '--from-center': Math.abs(i - 2) } as CSSProperties}>
+                {MODES.map((m) => {
+                  const [first, second] = CHAINS[m][i]!
+                  return (
+                    <div key={m} className={styles.face} data-shown={m === mode || undefined}>
+                      <Tile className={styles.tile} a={first} b={second} orientation={a === b ? 'vertical' : 'horizontal'} />
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
         </div>
-      </section>
+      </div>
 
       <section className={styles.panel}>
-        <div className={styles.brand}>
-          <BrandMark size={30} />
-          <h1 className={styles.title}>Capicúa</h1>
-        </div>
-        <p className={styles.lede}>Dominó dominicano en línea. Mesa de dos, de tres, o de cuatro por parejas, a 200 puntos.</p>
+        <header className={styles.brand}>
+          <h1 className={styles.title}><BrandMark size={34} />Capicúa</h1>
+          <p className={styles.lede}>Dominó dominicano en línea</p>
+        </header>
 
         <div className={styles.tabs} role="tablist" aria-label="Acceso">
           <button type="button" role="tab" aria-selected={mode === 'signin'} onClick={() => { setMode('signin'); setError(null) }}>
@@ -95,24 +117,35 @@ export function AuthPage() {
         </div>
 
         <form className={styles.form} onSubmit={submit} noValidate={false}>
-          {mode === 'signup' && (
-            <div className={styles.reveal}>
-              <Field label="Apodo en la mesa" name="username" autoComplete="nickname" required minLength={3} maxLength={20} placeholder="ElTrancador" hint="Lo verán los demás jugadores." />
+          <div className={styles.reveal} data-open={signup || undefined} inert={!signup}>
+            {/* disabled while hidden: keeps it out of validation and autofill */}
+            <div>
+              <Field label="Apodo en la mesa" name="username" autoComplete="nickname" required disabled={!signup} minLength={3} maxLength={20} placeholder="ElTrancador" />
             </div>
-          )}
+          </div>
           <Field label="Correo" name="email" type="email" autoComplete="email" required placeholder="tu@correo.com" />
           <Field
             label="Contraseña"
             name="password"
-            type="password"
-            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={signup ? 'new-password' : 'current-password'}
+            autoCapitalize="none"
+            spellCheck={false}
             required
-            minLength={mode === 'signup' ? 8 : undefined}
-            hint={mode === 'signup' ? 'Mínimo 8 caracteres.' : undefined}
+            minLength={signup ? 8 : undefined}
+            aria-describedby={signup ? 'password-hint' : undefined}
+            trailing={
+              <button type="button" className={styles.eye} aria-label="Mostrar contraseña" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
+                {showPassword ? <IconEyeOff /> : <IconEye />}
+              </button>
+            }
           />
+          <div className={styles.reveal} data-open={signup || undefined} inert={!signup}>
+            <p id="password-hint" className={styles.hint}>Mínimo 8 caracteres.</p>
+          </div>
           {error && <p className={styles.error} role="alert">{error}</p>}
           {notice && <p className={styles.notice} role="status">{notice}</p>}
-          <Button type="submit" size="lg" loading={busy}>
+          <Button type="submit" size="lg" loading={busy} className={styles.submit}>
             {mode === 'signin' ? 'Entrar a la mesa' : 'Crear cuenta'}
           </Button>
         </form>

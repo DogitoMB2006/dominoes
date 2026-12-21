@@ -1,43 +1,39 @@
 /* Element + class so these beat the shared dialog's base rules regardless of stylesheet order. */
 dialog.dialog {
-  width: min(620px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-  border-color: oklch(1 0 0 / 0.09);
-  background:
-    radial-gradient(120% 50% at 50% 0%, oklch(0.3 0.025 70 / 0.35), transparent 70%),
-    linear-gradient(180deg, oklch(0.22 0.018 60), var(--ink-900));
-  box-shadow: 0 0 0 1px oklch(1 0 0 / 0.04) inset, 0 30px 80px oklch(0 0 0 / 0.55);
+  width: min(600px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  border-color: var(--ink-700);
+  background: linear-gradient(180deg, oklch(0.215 0.017 55), oklch(0.185 0.015 52));
 }
+/* art and title share one line, close button stays in the corner */
+dialog.dialog header[data-hero] {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--s-4);
+  padding-inline: 0 var(--s-7);
+  text-align: start;
+}
+dialog.dialog header[data-hero] > button { top: 50%; translate: 0 -50%; }
 
-/* ---- Hero art ---- */
-.emblem { overflow: visible; margin-bottom: calc(var(--s-1) * -1); filter: drop-shadow(0 8px 12px oklch(0 0 0 / 0.45)); }
+.emblem { flex: none; overflow: visible; filter: drop-shadow(0 6px 10px oklch(0 0 0 / 0.4)); }
 .emA, .emB { transform-box: fill-box; transform-origin: 50% 100%; }
 dialog[open] .emA { animation: em-drop var(--dur-4) var(--ease-out) 60ms both; }
 dialog[open] .emB { animation: em-drop var(--dur-4) var(--ease-out) 140ms both; }
 @keyframes em-drop { from { opacity: 0; transform: translateY(-16px) rotate(-8deg) scale(0.94); } }
 
-/* ---- Form ---- */
-.form { display: grid; gap: var(--s-4); }
-.group, .split, .footer { min-width: 0; }
-dialog[open] :is(.group, .split, .footer) { animation: rise var(--dur-3) var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * 45ms); }
-.split .group { animation: none !important; }
+/* ---- Form: ivory and ink only, like the tiles ---- */
+dialog.dialog :focus-visible { outline-color: var(--text-1); }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+dialog[open] .form > :is(.group, .special, .footer) { animation: rise var(--dur-3) var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * 45ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 
-.group { border: 0; margin: 0; padding: 0 0 var(--s-4); border-bottom: 1px solid oklch(1 0 0 / 0.06); display: grid; gap: var(--s-3); }
+.group { min-width: 0; margin: 0; padding: 0; border: 0; }
 .legend {
   display: flex; align-items: center; gap: var(--s-3);
   padding: 0; margin-bottom: var(--s-3);
-  font-size: var(--text-md); font-weight: 600; color: var(--text-1);
+  font-weight: 600; color: var(--text-1);
 }
-.legendIcon { display: grid; color: var(--brass); }
-.legendIcon svg { width: 22px; height: 22px; }
-
-/* "Partida a": label left, pills right on wide screens */
-.group[data-inline] { grid-template-columns: auto 1fr; align-items: center; }
-.group[data-inline] .legend { float: left; margin: 0; }
-
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); padding-bottom: var(--s-4); border-bottom: 1px solid oklch(1 0 0 / 0.06); }
-.split .group { padding: 0; border: 0; }
-.split .group + .group { padding-inline-start: var(--s-5); border-inline-start: 1px solid oklch(1 0 0 / 0.06); }
+.legendIcon { display: grid; flex: none; color: var(--text-1); }
+.legendIcon svg { width: 24px; height: 24px; }
 
 /* ---- Info tip ---- */
 .info {
@@ -72,66 +68,109 @@ dialog[open] :is(.group, .split, .footer) { animation: rise var(--dur-3) var(--e
 @position-try --tip-right { left: anchor(left); translate: 0 8px; }
 
 /* ---- Options ---- */
-.options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-3); }
+.options { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--s-3); }
 .option {
   position: relative;
   min-width: 0;
-  display: flex; align-items: center; justify-content: center; gap: var(--s-3);
-  min-height: 48px;
-  padding: var(--s-2) var(--s-4);
+  display: flex; align-items: center; justify-content: center; gap: var(--s-2);
   border: 1px solid var(--ink-700);
   border-radius: var(--r-md);
-  background: oklch(0.17 0.013 50 / 0.7);
+  background: oklch(0.165 0.013 50 / 0.7);
   color: var(--text-2);
   cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  transition: border-color var(--dur-2) ease, background-color var(--dur-2) ease, color var(--dur-2) ease,
-    box-shadow var(--dur-2) ease, transform var(--dur-1) var(--ease-out);
+  transition: border-color var(--dur-2) ease, background-color var(--dur-2) ease, color var(--dur-2) ease, transform var(--dur-1) var(--ease-out);
 }
 .option:not([data-disabled]):active { transform: scale(0.97); }
 .option[data-disabled] { opacity: 0.4; cursor: not-allowed; }
-.option:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
-.option[data-checked] {
-  border-color: var(--select-line);
-  background: var(--select-fill);
-  color: var(--text-1);
-  box-shadow: 0 1px 0 oklch(1 0 0 / 0.06) inset;
-}
-.optIcon { display: grid; flex: none; color: var(--text-3); transition: color var(--dur-2) ease, transform var(--dur-3) var(--ease-out); }
-.option[data-checked] .optIcon { color: var(--text-1); transform: scale(1.08); }
-.optText { display: grid; gap: 2px; min-width: 0; }
-.optLabel { font-weight: 700; font-size: var(--text-md); white-space: nowrap; }
-.optDetail { font-size: var(--text-xs); color: var(--text-3); transition: color var(--dur-2) ease; }
-.option[data-checked] .optDetail { color: var(--text-2); }
+.option:has(input:focus-visible) { outline: 2px solid var(--text-1); outline-offset: 2px; }
+.option[data-checked] { border-color: var(--accent-fill); background: var(--ink-800); color: var(--text-1); }
+.optIcon { display: grid; flex: none; }
+.optLabel { font-weight: 600; white-space: nowrap; }
+.option[data-kind='card'] { flex-direction: column; min-height: 96px; padding: var(--s-3) var(--s-2); }
+.option[data-kind='row'] { justify-content: flex-start; gap: var(--s-4); min-height: 58px; padding: var(--s-2) var(--s-5); }
 
-.option[data-kind='card'] { flex-direction: column; gap: var(--s-1); min-height: 112px; padding: var(--s-4) var(--s-3); text-align: center; }
-.option[data-kind='card'] .optLabel { font-size: var(--text-lg); }
-.option[data-kind='row'] { justify-content: flex-start; min-height: 72px; padding: var(--s-3) var(--s-4); gap: var(--s-4); }
-.option[data-kind='row'] .optIcon svg { width: 28px; height: 28px; }
-.option[data-kind='pill'] { border-radius: var(--r-pill); min-height: 46px; padding-inline: var(--s-3); }
-.option[data-kind='pill'] .optLabel { font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.check {
+  position: absolute;
+  top: 7px; right: 7px;
+  display: grid; place-items: center;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity var(--dur-1) ease, transform var(--dur-3) var(--ease-spring);
+}
+.option[data-checked] .check { opacity: 1; transform: none; }
+
+/* one track, and a thumb that slides to the picked value */
+.options[data-kind='segment'] {
+  gap: 0;
+  padding: 4px;
+  border: 1px solid var(--ink-700);
+  border-radius: var(--r-pill);
+  background: oklch(0.165 0.013 50 / 0.7);
+}
+.option[data-kind='segment'] { min-height: 44px; border: 0; border-radius: var(--r-pill); background: none; font-variant-numeric: tabular-nums; }
+.option[data-kind='segment'][data-checked] { color: var(--accent-ink); }
+.thumb {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / var(--n));
+  border-radius: var(--r-pill);
+  background: var(--accent-fill);
+  transform: translateX(calc(var(--picked) * 100%));
+  transition: transform 460ms var(--ease-glide);
+}
+
+/* ---- Special rules: a drawer that unfolds inside its own frame ---- */
+.special {
+  border: 1px solid var(--ink-700);
+  border-radius: var(--r-md);
+  background: oklch(0.165 0.013 50 / 0.45);
+  transition: border-color var(--dur-3) ease, background-color var(--dur-3) ease;
+}
+.special[data-open] { border-color: var(--ink-500); background: oklch(0.165 0.013 50 / 0.75); }
+.specialToggle {
+  display: flex; align-items: center; gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--text-1);
+  font-weight: 600;
+  text-align: start;
+}
+.specialToggle:focus-visible { border-radius: var(--r-md); outline-offset: -2px; }
+.chevron { display: grid; margin-inline-start: auto; color: var(--text-2); transition: transform var(--dur-3) var(--ease-out); }
+.special[data-open] .chevron { transform: rotate(180deg); }
+.reveal { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows var(--dur-3) var(--ease-out); }
+.special[data-open] .reveal { grid-template-rows: 1fr; }
+.rules { display: grid; min-height: 0; overflow: hidden; }
+.rules > * {
+  margin: 0 var(--s-4);
+  padding-block: var(--s-3) var(--s-4);
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity var(--dur-2) ease, transform var(--dur-3) var(--ease-out);
+}
+.special[data-open] .rules > * { opacity: 1; transform: none; transition-delay: 90ms; }
+.special[data-open] .rules > * + * { transition-delay: 150ms; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
 
 .note { font-size: var(--text-sm); color: var(--text-2); }
 .error { color: var(--danger); font-size: var(--text-sm); }
-.footer { padding-top: var(--s-2); display: flex; justify-content: center; }
-.cta { width: min(100%, 440px); }
+.cta { width: 100%; min-height: 56px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .option:not([data-checked], [data-disabled]):hover { border-color: var(--ink-500); color: var(--text-1); background: oklch(0.2 0.015 52 / 0.8); }
-  .option:not([data-checked], [data-disabled]):hover .optIcon { color: var(--text-2); }
+  .option:not([data-checked], [data-disabled]):hover { border-color: var(--ink-500); color: var(--text-1); }
   .info:hover { color: var(--text-1); background: oklch(1 0 0 / 0.06); }
+  .specialToggle:hover .chevron { color: var(--text-1); }
 }
 
-/* Mid widths: inline label stacks, bonuses stay side by side. */
-@media (max-width: 600px) {
-  .group[data-inline] { grid-template-columns: 1fr; }
-  .group[data-inline] .legend { float: none; margin-bottom: var(--s-3); }
-  .option[data-kind='card'] { min-height: 96px; padding: var(--s-3) var(--s-2); }
-  .option[data-kind='card'] .optLabel { font-size: var(--text-md); }
-}
-
-/* Phone: bottom sheet, rows of 2 become a column, bonuses stack. */
+/* Phone: bottom sheet */
 @media (max-width: 560px) {
   dialog.dialog {
     width: 100%;
@@ -147,30 +186,22 @@ dialog[open] :is(.group, .split, .footer) { animation: rise var(--dur-3) var(--e
   }
   dialog.dialog[open] { transform: none; }
   @starting-style { dialog.dialog[open] { transform: translateY(100%); } }
-  .form { gap: var(--s-3); }
-  .group { padding-bottom: var(--s-3); gap: var(--s-2); }
-  .options[data-kind='row'] { grid-auto-flow: row; }
-  .option[data-kind='row'] { min-height: 60px; }
-  .option[data-kind='card'] .optDetail { display: none; }
-  .option[data-kind='card'] { min-height: 80px; }
-  .split { grid-template-columns: 1fr; gap: var(--s-3); padding-bottom: var(--s-3); }
-  .split .group + .group { padding: 0; border-inline-start: 0; } /* the two bonuses read as one pair: no divider */
-  .cta { width: 100%; }
+  dialog.dialog::before { content: ''; display: block; width: 44px; height: 5px; margin: 10px auto 0; border-radius: var(--r-pill); background: var(--ink-700); }
+  .options { gap: var(--s-2); }
+  .option[data-kind='card'] { min-height: 88px; }
+  .option[data-kind='row'] { gap: var(--s-3); padding-inline: var(--s-4); }
+  .split { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* Very narrow: mode cards turn into rows so labels never wrap. */
-@media (max-width: 400px) {
-  .options[data-kind='card'] { grid-auto-flow: row; gap: var(--s-2); }
-  .option[data-kind='card'] { flex-direction: row; justify-content: flex-start; min-height: 56px; padding: var(--s-2) var(--s-4); gap: var(--s-4); text-align: start; }
-  .option[data-kind='card'] .optDetail { display: block; }
-  .options[data-kind='pill'] { gap: var(--s-2); }
-  .option[data-kind='pill'] { padding-inline: var(--s-2); }
+@media (max-width: 360px) {
+  .option:is([data-kind='card'], [data-kind='row']) { font-size: var(--text-sm); }
+  .option[data-kind='row'] { padding-inline: var(--s-3); gap: var(--s-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog[open] :is(.group, .split, .footer, .emA, .emB) { animation: none; }
-  .option:active { transform: none; }
-  .option[data-checked] .optIcon { transform: none; }
+  dialog[open] .form > :is(.group, .special, .footer), dialog[open] :is(.emA, .emB) { animation: none; }
+  .thumb, .check, .chevron, .reveal, .rules > *, .special[data-open] .rules > * { transition: none; }
+  .option:not([data-disabled]):active { transform: none; }
 }
-:root[data-motion='reduced'] dialog[open] :is(.group, .split, .footer, .emA, .emB) { animation: none; }
-:root[data-motion='reduced'] .option[data-checked] .optIcon { transform: none; }
+:root[data-motion='reduced'] dialog[open] .form > :is(.group, .special, .footer),
+:root[data-motion='reduced'] dialog[open] :is(.emA, .emB) { animation: none; }
+:root[data-motion='reduced'] :is(.thumb, .check, .chevron, .reveal, .rules > *) { transition: none; }

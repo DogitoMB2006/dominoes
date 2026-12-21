@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AppHeader } from '@/app/AppHeader'
-import { Splash } from '@/app/Splash'
 import { Button } from '@/shared/ui/Button'
 import { errorMessage } from '@/shared/supabase/errors'
 import { toast } from '@/shared/ui/toast'
@@ -122,7 +121,14 @@ export function LobbyPage() {
     else toast('El código tiene 5 caracteres.', 'error')
   }
 
-  if (checkingSeat) return <Splash />
+  if (checkingSeat) {
+    return (
+      <div className={styles.shell}>
+        <AppHeader />
+        <main className={styles.main} aria-busy="true" aria-label="Cargando" />
+      </div>
+    )
+  }
 
   return (
     <div className={styles.shell}>

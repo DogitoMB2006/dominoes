@@ -14,9 +14,9 @@
 }
 /* Rarity colors: the frame tint, the label and the filter chip share one variable. */
 [data-rarity] { --rar: oklch(0.74 0.012 70); }
-[data-rarity='uncommon'] { --rar: oklch(0.76 0.13 150); }
-[data-rarity='epic'] { --rar: oklch(0.72 0.15 305); }
-[data-rarity='legendary'] { --rar: oklch(0.82 0.14 65); }
+[data-rarity='uncommon'] { --rar: oklch(0.76 0.07 155); }
+[data-rarity='epic'] { --rar: oklch(0.74 0.075 300); }
+[data-rarity='legendary'] { --rar: oklch(0.72 0.095 38); }
 
 .layout {
   display: grid;

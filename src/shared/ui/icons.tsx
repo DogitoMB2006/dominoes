@@ -7,6 +7,8 @@ import {
   Crown,
   Dice3,
   Dice6Horizontal,
+  Eye,
+  EyeOff,
   Footprints,
   Gamepad,
   Globe,
@@ -15,7 +17,6 @@ import {
   Hash,
   Info,
   Key,
-  Layers2,
   Link,
   Lock,
   LogOut,
@@ -65,10 +66,11 @@ export const IconLock = sharedIcon(Lock)
 export const IconGlobe = sharedIcon(Globe)
 export const IconKey = sharedIcon(Key)
 export const IconInfo = sharedIcon(Info)
-export const IconCards = sharedIcon(Layers2)
 export const IconLink = sharedIcon(Link)
 export const IconTrash = sharedIcon(Bin)
 export const IconCoins = sharedIcon(Coins)
 export const IconStore = sharedIcon(Store)
 export const IconCheck = sharedIcon(Check)
+export const IconEye = sharedIcon(Eye)
+export const IconEyeOff = sharedIcon(EyeOff)
 export const IconPlayTri = sharedIcon(Play)
