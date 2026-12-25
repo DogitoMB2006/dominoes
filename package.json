@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "node --test src/**/*.test.ts",
+    "test:security": "node --env-file=.env.local --test scripts/security.test.ts",
     "skins:migration": "node scripts/tile-skins.ts"
   },
   "dependencies": {

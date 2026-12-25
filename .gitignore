@@ -27,3 +27,4 @@ supabase/migrations/20261207000000_three_players.sql
 
 # Supabase migrations stay local
 supabase/migrations/
+scripts/security.test.ts

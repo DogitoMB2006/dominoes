@@ -24,6 +24,7 @@ const messages: Record<string, string> = {
   illegal_move: 'Esa ficha no entra ahí.',
   must_play_forced_tile: 'La salida es obligatoria con esa ficha.',
   stale_version: 'La mesa cambió; sincronizando.',
+  rate_limited: 'Vas muy rápido. Espera un momento.',
   'Invalid login credentials': 'Correo o contraseña incorrectos.',
   'User already registered': 'Ese correo ya tiene cuenta.',
   'Signups not allowed for this instance': 'El registro de cuentas está cerrado por ahora.',
